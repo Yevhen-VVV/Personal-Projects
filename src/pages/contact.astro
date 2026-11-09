@@ -1,26 +1,40 @@
 ---
 import Base from '../layouts/Base.astro';
+import Icon from '../components/Icon.astro';
 import { site } from '../config';
+import { smsHref, mailtoHref, telHref, textAbout } from '../lib/contact';
 ---
-<Base title="Contact" description="Call, text or email Three Tickets to Adventure in Flagstaff. A person answers.">
+<Base title="Contact" description={`Text ${site.driver.name} at ${site.contact.phoneDisplay} or email ${site.contact.email} to arrange a private ride from Flagstaff.`}>
   <section>
     <div class="wrap narrow">
       <nav class="crumbs small" aria-label="Breadcrumb"><a href="/">Home</a></nav>
-      <h1>Talk to a person</h1>
-      <p class="lede">The fastest way to plan a trip is the <a href="/book/">request form</a>. For anything else:</p>
-      <div class="grid grid-2 ways">
-        <a class="card way" href={`tel:${site.contact.phoneHref}`}>
-          <span class="k">Call or text</span>
+      <h1>Text {site.driver.name}</h1>
+      <p class="lede">
+        Texts work best. Tell him where you want to go, the date, how many of you there are and where to pick you up,
+        or let the <a href="/plan/">trip planner</a> write the message for you.
+      </p>
+
+      <div class="ways">
+        <a class="card way way-text" href={smsHref(textAbout())} data-primary-cta>
+          <span class="ic"><Icon name="text" size={26} /></span>
+          <span class="k">Text</span>
           <span class="v">{site.contact.phoneDisplay}</span>
-          <span class="small muted">{site.contact.hours}</span>
+          <span class="small">{site.contact.hours}</span>
         </a>
-        <a class="card way" href={`mailto:${site.contact.email}`}>
+        <a class="card way" href={mailtoHref('Trip question')}>
+          <span class="ic"><Icon name="mail" size={26} /></span>
           <span class="k">Email</span>
           <span class="v">{site.contact.email}</span>
           <span class="small muted">We reply within a day.</span>
         </a>
       </div>
-      <p class="small muted mt">Mailing address: {site.contact.mailingAddress}. We do not have a walk-in office; every trip starts at your door.</p>
+      {!site.contact.textOnly && (
+        <p class="call"><a href={telHref()}>Prefer to call? {site.contact.phoneDisplay}</a></p>
+      )}
+
+      <p class="small muted mt">
+        Mailing address: {site.contact.mailingAddress}. There is no walk-in office; every trip starts at your door.
+      </p>
       <p class="small muted">Concern about a driver or a trip? See how to <a href="/legal/safety/#complaints-and-concerns">raise it</a>.</p>
     </div>
   </section>
@@ -30,10 +44,16 @@ import { site } from '../config';
   .crumbs { margin-bottom: 18px; }
   .crumbs a { color: var(--ink-muted); }
   h1 { margin-bottom: 12px; }
-  .ways { margin-top: 24px; }
-  .way { display: grid; gap: 4px; padding: 22px; text-decoration: none; color: var(--ink); }
-  .way:hover { border-color: var(--pine-700); }
-  .k { font-size: .75rem; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-muted); }
-  .v { font-family: var(--font-display); font-size: 1.35rem; font-weight: 600; color: var(--pine-900); overflow-wrap: anywhere; }
-  .mt { margin-top: 24px; }
+  .ways { display: grid; gap: 18px; margin-top: 28px; }
+  @media (min-width: 640px) { .ways { grid-template-columns: 1fr 1fr; } }
+  .way { display: grid; gap: 4px; padding: 24px; text-decoration: none; color: var(--ink); }
+  .way:hover { border-color: var(--teal-deep); }
+  .way-text { background: var(--sun-50); border-color: #f6d9a6; }
+  .way-text:hover { border-color: var(--sun-deep); }
+  .ic { display: grid; place-items: center; width: 50px; height: 50px; border-radius: 50%; background: var(--teal-deep); color: var(--white); margin-bottom: 10px; }
+  .way-text .ic { background: var(--sun); color: var(--navy); }
+  .k { font-size: .75rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-muted); }
+  .v { font-size: 1.35rem; font-weight: 800; color: var(--navy); overflow-wrap: anywhere; }
+  .call { margin-top: 16px; }
+  .mt { margin-top: 28px; }
 </style>

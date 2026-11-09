@@ -1,19 +1,19 @@
 {
   "name": "three-tickets-to-adventure",
   "type": "module",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
-  "description": "Website for Three Tickets to Adventure LLC — private Northern Arizona trips from Flagstaff.",
+  "description": "Website for Three Tickets to Adventure LLC: private rides from Flagstaff, Arizona, up to 6 passengers.",
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
+    "audit": "node scripts/audit.mjs",
     "check:launch": "node scripts/prelaunch-check.mjs",
-    "audit": "node scripts/audit.mjs"
+    "og": "node scripts/make-og.mjs"
   },
   "dependencies": {
-    "@fontsource-variable/fraunces": "^5.3.0",
-    "@fontsource-variable/inter": "^5.3.0",
+    "@fontsource-variable/montserrat": "^5.3.0",
     "astro": "5.18.2"
   },
   "devDependencies": {

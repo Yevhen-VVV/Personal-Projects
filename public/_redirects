@@ -1,0 +1,12 @@
+# Old preview URLs (October 2026 build) to their new homes. Cloudflare Pages
+# and Netlify both read this file.
+/trips/grand-canyon/            /destinations/grand-canyon/              301
+/trips/sedona-red-rocks/        /destinations/sedona/                    301
+/trips/wine-and-jerome/         /destinations/verde-valley-wine-jerome/  301
+/trips/lowell-night-sky/        /destinations/lowell-observatory/        301
+/trips/page-horseshoe-antelope/ /destinations/page-antelope-canyon/      301
+/trips/ancient-arizona/         /destinations/sunset-crater-wupatki/     301
+/trips/airport-transfer/        /destinations/airport-pickups/           301
+/trips/*                        /destinations/                           301
+/book/                          /plan/                                   301
+/three-tickets/                 /destinations/                           301

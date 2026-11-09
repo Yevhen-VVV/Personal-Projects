@@ -1,27 +1,38 @@
 ---
-import '@fontsource-variable/fraunces';
-import '@fontsource-variable/inter';
+import '@fontsource-variable/montserrat';
 import '../styles/global.css';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
+import Icon from '../components/Icon.astro';
 import { site } from '../config';
+import { smsHref, textAbout } from '../lib/contact';
 
 interface Props {
   title: string;
   description: string;
   jsonLd?: Record<string, unknown> | Record<string, unknown>[];
-  bookBar?: { href: string; label: string } | null;
+  /** Phone-only sticky button. Defaults to texting Konstantin; null hides it. */
+  textBar?: { href: string; label: string } | null;
 }
-const { title, description, jsonLd, bookBar = { href: '/book/', label: 'Request a trip' } } = Astro.props;
-const fullTitle = title === site.name ? `${site.name} · Private trips from Flagstaff` : `${title} · ${site.name}`;
+const {
+  title,
+  description,
+  jsonLd,
+  textBar = { href: smsHref(textAbout()), label: `Text ${site.driver.name}` },
+} = Astro.props;
+const fullTitle = title === site.name ? `${site.name} · Private rides from Flagstaff, Arizona` : `${title} · ${site.name}`;
 const canonical = new URL(Astro.url.pathname, site.url).href;
+const ogImage = new URL('/brand/og.jpg', site.url).href;
 
 const org = {
   '@context': 'https://schema.org',
-  '@type': ['LocalBusiness', 'TravelAgency'],
+  '@type': 'LocalBusiness',
   name: site.name,
   legalName: site.legalName,
+  description: `${site.tagline} Up to ${site.trips.maxPassengers} passengers per trip.`,
   url: site.url,
+  logo: new URL('/brand/logo.png', site.url).href,
+  image: ogImage,
   telephone: site.contact.phoneHref,
   email: site.contact.email,
   areaServed: 'Northern Arizona',
@@ -38,20 +49,26 @@ const ld = [org, ...(jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [])]
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
     {!site.launched && <meta name="robots" content="noindex, nofollow" />}
-    <meta name="theme-color" content="#1f4d3d" />
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta name="theme-color" content="#0e7c8c" />
+    <link rel="icon" href="/brand/icon-32.png" type="image/png" sizes="32x32" />
+    <link rel="apple-touch-icon" href="/brand/icon-180.png" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content={site.name} />
     <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={`${site.name}: ${site.headline}`} />
+    <meta name="twitter:card" content="summary_large_image" />
     <script type="application/ld+json" set:html={JSON.stringify(ld)} />
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
     {!site.launched && (
       <div class="preview-banner" role="note">
-        Preview site. We are not taking bookings yet; prices and details may change.
+        Preview site. We are not taking bookings yet, and details may change.
       </div>
     )}
     <Header />
@@ -59,13 +76,15 @@ const ld = [org, ...(jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [])]
       <slot />
     </main>
     <Footer />
-    {bookBar && (
-      <a class="book-bar btn btn-book" href={bookBar.href} hidden>{bookBar.label}</a>
+    {textBar && (
+      <a class="text-bar btn btn-text" href={textBar.href} hidden>
+        <Icon name="text" />{textBar.label}
+      </a>
     )}
     <script>
-      // Phone-only sticky booking button. Appears once the page's main call
-      // to action scrolls away, so it never duplicates a visible button.
-      const bar = document.querySelector<HTMLAnchorElement>('.book-bar');
+      // Phone-only sticky "Text Konstantin" button. It appears once the page's
+      // main call to action scrolls away, so it never duplicates a visible one.
+      const bar = document.querySelector<HTMLAnchorElement>('.text-bar');
       const anchor = document.querySelector('[data-primary-cta]');
       if (bar && anchor && 'IntersectionObserver' in window) {
         const io = new IntersectionObserver(([e]) => {
@@ -73,7 +92,6 @@ const ld = [org, ...(jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [])]
         });
         io.observe(anchor);
       } else if (bar) {
-        // Pages without a main call to action: show the bar once reading starts.
         const onScroll = () => { bar.hidden = window.scrollY < 500; };
         addEventListener('scroll', onScroll, { passive: true });
         onScroll();
@@ -84,13 +102,20 @@ const ld = [org, ...(jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [])]
 
 <style is:global>
   .preview-banner {
-    background: var(--pine-900); color: var(--sand-50); text-align: center;
-    font-size: .85rem; padding: 8px var(--gutter);
+    background: var(--navy); color: var(--cream); text-align: center;
+    font-size: .85rem; font-weight: 500; padding: 8px var(--gutter);
   }
-  .book-bar {
-    position: fixed; left: 16px; right: 16px; bottom: 16px; z-index: 60;
-    box-shadow: 0 10px 30px -10px rgba(0,0,0,.45);
+  /* Phone notch and home-bar insets (zero in ordinary browsers). */
+  body::before {
+    content: ''; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px);
+    z-index: 55; background: var(--cream);
   }
-  .book-bar[hidden] { display: none; }
-  @media (min-width: 760px) { .book-bar { display: none !important; } }
+  .text-bar {
+    position: fixed; z-index: 60;
+    left: calc(16px + env(safe-area-inset-left, 0px)); right: calc(16px + env(safe-area-inset-right, 0px));
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+    box-shadow: 0 10px 30px -10px rgba(2, 31, 60, .55);
+  }
+  .text-bar[hidden] { display: none; }
+  @media (min-width: 760px) { .text-bar { display: none !important; } }
 </style>

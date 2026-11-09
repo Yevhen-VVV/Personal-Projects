@@ -1,0 +1,86 @@
+---
+import Base from '../../layouts/Base.astro';
+import DestinationMap from '../../components/DestinationMap.astro';
+import DestinationCard from '../../components/DestinationCard.astro';
+import Icon from '../../components/Icon.astro';
+import { site } from '../../config';
+import { getDestinations } from '../../lib/destinations';
+import { smsHref, textAbout } from '../../lib/contact';
+
+const all = await getDestinations();
+const small = all.filter((d) => d.data.size === 'small');
+const big = all.filter((d) => d.data.size === 'big');
+const openCount = all.filter((d) => d.open).length;
+---
+<Base
+  title="Destinations"
+  description={`Private rides from Flagstaff to the Grand Canyon, Sedona, Meteor Crater, Monument Valley, Phoenix, Las Vegas and more, for up to ${site.trips.maxPassengers} passengers.`}
+>
+  <section class="intro">
+    <div class="wrap">
+      <nav class="crumbs small" aria-label="Breadcrumb"><a href="/">Home</a></nav>
+      <h1>Destinations</h1>
+      <p class="lede">
+        Day trips, one-way rides and airport runs from {site.base.city}, for up to {site.trips.maxPassengers} passengers.
+        {openCount} of these are available now. The rest open as each permit comes through.
+      </p>
+      <div class="btn-row" data-primary-cta>
+        <a class="btn btn-text" href={smsHref(textAbout())}><Icon name="text" />Text {site.driver.name}</a>
+        <a class="btn btn-quiet" href="/plan/">Plan a trip</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="map-sec">
+    <div class="wrap">
+      <h2 class="sr-only">Map</h2>
+      <DestinationMap destinations={all} variant="full" id="all-map" />
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="wrap">
+      <div class="size-head">
+        <p class="eyebrow">Small adventures</p>
+        <h2>An hour, a morning or an afternoon</h2>
+      </div>
+      <div class="grid grid-3">
+        {small.map((d) => <DestinationCard d={d} />)}
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <div class="size-head">
+        <p class="eyebrow">Big adventures</p>
+        <h2>A full day out, or a long ride somewhere new</h2>
+      </div>
+      <div class="grid grid-3">
+        {big.map((d) => <DestinationCard d={d} />)}
+      </div>
+    </div>
+  </section>
+
+  <section class="band-teal elsewhere">
+    <div class="wrap narrow">
+      <h2>Somewhere else in mind?</h2>
+      <p class="lede">
+        These are examples, not a menu. Text {site.driver.name} with the place, the date and how many of you there are,
+        and he will tell you if he can take you.
+      </p>
+      <a class="btn btn-text" href={smsHref(textAbout())}><Icon name="text" />Text {site.contact.phoneDisplay}</a>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .intro { padding-bottom: 28px; }
+  .crumbs { margin-bottom: 18px; }
+  .crumbs a { color: var(--ink-muted); }
+  h1 { margin-bottom: 14px; }
+  .intro .lede { margin-bottom: 24px; }
+  .map-sec { padding-top: 8px; }
+  .size-head { margin-bottom: 24px; }
+  .elsewhere .lede { margin: 12px 0 24px; }
+</style>

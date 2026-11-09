@@ -4,12 +4,14 @@
  * the same variant always draws the same picture. Decorative only.
  */
 interface Props {
-  variant: 'canyon' | 'canyon-sunset' | 'redrock' | 'wine' | 'night' | 'transfer' | 'heritage' | 'horseshoe';
+  variant: 'canyon' | 'canyon-sunset' | 'redrock' | 'wine' | 'night' | 'transfer' | 'heritage' | 'horseshoe' | 'crater' | 'mittens' | 'vegas' | 'airport';
   class?: string;
+  /** Unique per page when the same variant appears twice (gradient ids). */
+  id?: string;
 }
-const { variant, class: cls = '' } = Astro.props;
+const { variant, class: cls = '', id } = Astro.props;
 const W = 600, H = 360;
-const uid = `ls-${variant}`;
+const uid = id ? `ls-${id}` : `ls-${variant}`;
 
 function rng(seed: number) {
   let s = seed >>> 0;
@@ -43,16 +45,36 @@ function stars(seed: number, count: number) {
   return Array.from({ length: count }, () => ({ x: r() * W, y: r() * H * 0.62, r: r() < 0.12 ? 1.6 : 0.5 + r() * 0.7, o: 0.45 + r() * 0.55 }));
 }
 
+// Skies follow the logo's art: bright teal-blue days, warm sunsets.
 const skies: Record<string, [string, string]> = {
-  canyon: ['#f6d7b4', '#f9efe2'],
-  'canyon-sunset': ['#6b4a7a', '#f2a96b'],
-  redrock: ['#a9cde0', '#f3ece0'],
-  wine: ['#f1c98f', '#f8efe0'],
-  night: ['#0b1626', '#1d3346'],
-  transfer: ['#f3c58a', '#fbefdc'],
-  heritage: ['#c9dbe2', '#f4eee2'],
-  horseshoe: ['#b9d6e4', '#f6efe4'],
+  canyon: ['#5cb8d6', '#d4eff4'],
+  'canyon-sunset': ['#3d4f8e', '#f6a55b'],
+  redrock: ['#4fb3d4', '#d9f0f4'],
+  wine: ['#7cc6de', '#f3e9d2'],
+  night: ['#081627', '#1b3550'],
+  transfer: ['#f6b65c', '#fce7c4'],
+  heritage: ['#86cfe2', '#f2ead8'],
+  horseshoe: ['#5db6d8', '#e8f4f2'],
+  crater: ['#8ccfe3', '#f4ebd6'],
+  mittens: ['#ef8a4c', '#fbd9a3'],
+  vegas: ['#1d1f4a', '#c2577a'],
+  airport: ['#6ec1de', '#e3f4f8'],
 };
+// Lit windows for the Las Vegas skyline, deterministic.
+const vegasTowers = (() => {
+  const r = rng(93);
+  let x = 30;
+  const out: { x: number; w: number; h: number; lights: { x: number; y: number }[] }[] = [];
+  while (x < 580) {
+    const w = 26 + Math.floor(r() * 30);
+    const h = 60 + Math.floor(r() * 120);
+    const lights: { x: number; y: number }[] = [];
+    for (let yy = 268 - h + 10; yy < 262; yy += 12) for (let xx = x + 5; xx < x + w - 6; xx += 9) if (r() < 0.45) lights.push({ x: xx, y: yy });
+    out.push({ x, w, h, lights });
+    x += w + 6 + Math.floor(r() * 10);
+  }
+  return out;
+})();
 const [skyTop, skyBottom] = skies[variant];
 ---
 <svg class={`landscape ${cls}`} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
@@ -156,6 +178,67 @@ const [skyTop, skyBottom] = skies[variant];
       <path d="M170 372 C170 196 430 196 430 372" fill="none" stroke="#2f7a72" stroke-width="22" />
       <path d="M232 372 C232 262 368 262 368 372 Z" fill="#d98a4b" />
       <path d={ridge(72, 338, 4, 18)} fill="#7a3a1d" opacity=".55" />
+    </g>
+  )}
+
+  {variant === 'crater' && (
+    <g>
+      <circle cx="480" cy="92" r="30" fill="#fde3b0" />
+      <path d={ridge(81, 196, 16, 6)} fill="#8fa9bf" opacity=".55" />
+      <path d="M0 228 L600 220 L600 360 L0 360 Z" fill="#dcbf8f" />
+      <ellipse cx="300" cy="276" rx="214" ry="60" fill="#c79a63" />
+      <ellipse cx="300" cy="280" rx="178" ry="45" fill="#8a5e3b" />
+      <ellipse cx="300" cy="288" rx="122" ry="25" fill="#b98a5c" />
+      <path d="M0 334 Q300 312 600 336 L600 360 L0 360 Z" fill="#cfae7b" />
+    </g>
+  )}
+
+  {variant === 'mittens' && (
+    <g>
+      <circle cx="470" cy="150" r="34" fill="#ffd38a" />
+      <path d="M0 262 L600 256 L600 360 L0 360 Z" fill="#d9773f" />
+      <path d="M58 262 L82 230 L178 230 L198 262 Z" fill="#a8502b" />
+      <path d="M92 231 L96 150 L150 147 L156 231 Z" fill="#8e3a1f" />
+      <path d="M162 231 L165 176 L174 173 L178 231 Z" fill="#8e3a1f" />
+      <path d="M300 262 L322 232 L410 232 L430 262 Z" fill="#a8502b" />
+      <path d="M330 233 L334 158 L384 156 L390 233 Z" fill="#8e3a1f" />
+      <path d="M314 233 L317 186 L326 183 L329 233 Z" fill="#8e3a1f" />
+      <path d="M468 262 L492 238 L586 238 L606 262 Z" fill="#a8502b" />
+      <path d="M500 239 L504 178 L566 176 L572 239 Z" fill="#8e3a1f" />
+      <path d="M262 360 L294 262 L306 262 L338 360 Z" fill="#4a4642" />
+      <path d="M300 268 L300 280 M300 292 L300 308 M300 322 L300 346" stroke="#f4d58a" stroke-width="3" />
+    </g>
+  )}
+
+  {variant === 'vegas' && (
+    <g>
+      <path d={ridge(91, 236, 18, 8)} fill="#4b3a6b" />
+      {vegasTowers.map((t) => (
+        <g>
+          <rect x={t.x} y={268 - t.h} width={t.w} height={t.h} fill="#1a1838" />
+          {t.lights.map((l) => <rect x={l.x} y={l.y} width="4" height="5" fill="#ffd27a" opacity=".85" />)}
+        </g>
+      ))}
+      <path d="M0 266 L600 266 L600 360 L0 360 Z" fill="#241f3d" />
+      <path d="M0 300 Q300 284 600 302" fill="none" stroke="#ff7aa2" stroke-width="2" opacity=".6" />
+      <path d="M0 318 Q300 302 600 320" fill="none" stroke="#ffd27a" stroke-width="2" opacity=".5" />
+    </g>
+  )}
+
+  {variant === 'airport' && (
+    <g>
+      <path d={ridge(101, 236, 26, 6)} fill="#9db7c9" opacity=".6" />
+      <path d="M150 238 L196 168 L212 162 L236 196 L250 238 Z" fill="#f4f8fb" opacity=".9" />
+      <path d="M0 262 L600 262 L600 360 L0 360 Z" fill="#c8d6a6" />
+      <path d="M210 360 L284 262 L316 262 L390 360 Z" fill="#5d6168" />
+      <path d="M300 270 L300 282 M300 294 L300 312 M300 326 L300 352" stroke="#f4f4f4" stroke-width="3" />
+      {trees(102, 300, 7, 30, '#2a5a43').filter((t, i) => i < 2 || i > 4).map((t) => <path d={t.d} fill={t.fill} />)}
+      <g transform="translate(420 112) rotate(-14)">
+        <path d="M-70 0 Q-60 -9 40 -7 Q62 -6 70 0 Q62 6 40 7 Q-60 9 -70 0 Z" fill="#ffffff" />
+        <path d="M-6 -4 L-30 -44 L-16 -44 L22 -4 Z" fill="#e9eef2" />
+        <path d="M-6 4 L-24 34 L-12 34 L20 4 Z" fill="#dfe6ea" />
+        <path d="M-58 -3 L-72 -26 L-62 -26 L-44 -4 Z" fill="#22aabc" />
+      </g>
     </g>
   )}
 </svg>

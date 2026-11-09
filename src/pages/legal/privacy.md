@@ -2,7 +2,7 @@
 layout: ../../layouts/Legal.astro
 title: Privacy
 description: What we collect, why, and what we never do with it. No cookies, no ad trackers.
-updated: October 2026
+updated: November 2026
 draft: true
 ---
 
@@ -12,7 +12,9 @@ We collect only what we need to run your trip, we do not sell or share it for ad
 
 ## What we collect
 
-When you request or book a trip: your name, email, phone number, pickup location, trip date, group size and anything you choose to tell us (for example mobility needs or a celebration). If someone in your group needs a car seat, we note that too.
+When you text, email or book a trip: your name, phone number or email, pickup location, trip date, group size and anything you choose to tell us (for example a flight number, mobility needs or a celebration). If someone in your group needs a car seat, we note that too.
+
+The trip planner on this site runs in your browser. It sends nothing to us: it writes a message that you choose to send from your own messages or email app.
 
 When you pay: payment is handled by our payment provider. We never receive or store full card numbers.
 
@@ -26,7 +28,7 @@ When you visit the site: no cookies are set. If we add visitor statistics, they 
 
 ## Who we share it with
 
-Only the people needed to run your trip: for example a tasting room, observatory or guided-tour company when we reserve on your behalf, our payment provider and our booking system. We do not sell your information.
+Only the people needed to run your trip: for example a tasting room, observatory or guided-tour company when we reserve on your behalf, our payment provider, and the phone and email services that carry your messages. We do not sell your information.
 
 ## How long we keep it
 

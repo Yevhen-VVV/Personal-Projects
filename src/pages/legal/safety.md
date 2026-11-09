@@ -2,7 +2,7 @@
 layout: ../../layouts/Legal.astro
 title: Safety and zero-tolerance policy
 description: Our zero-tolerance drug and alcohol policy for drivers, how we maintain the car and how to raise a complaint.
-updated: October 2026
+updated: November 2026
 draft: true
 ---
 
@@ -19,7 +19,7 @@ Three Tickets to Adventure LLC has a zero-tolerance policy on the use of drugs a
 ### If you suspect a driver is impaired
 
 1. If you feel unsafe, ask the driver to stop in a safe place and end the trip. Call 911 in an emergency.
-2. Report it to us as soon as you can by phone or email, listed on our [contact page](/contact/), with the date, time and location.
+2. Report it to us as soon as you can by text or email, listed on our [contact page](/contact/), with the date, time and location.
 3. When we receive a complaint, the driver is suspended from driving immediately while we investigate. We reply to you in writing with what we found and what we did.
 4. You may also report a vehicle-for-hire concern to the Arizona Department of Transportation, Motor Vehicle Division.
 

@@ -1,0 +1,48 @@
+---
+import Landscape from './Landscape.astro';
+import Icon from './Icon.astro';
+import { type Destination, destinationHref, statusLabel } from '../lib/destinations';
+
+interface Props {
+  d: Destination;
+  /** Heading level inside the card; match the page outline. */
+  level?: 'h2' | 'h3';
+}
+const { d, level = 'h3' } = Astro.props;
+const Heading = level;
+---
+<article class={`dcard card ${d.open ? 'is-open' : 'is-soon'}`}>
+  <div class="art">
+    <Landscape variant={d.data.art} id={`card-${d.id}`} />
+    <span class={`pill ${d.open ? 'pill-open' : 'pill-soon'}`}>{statusLabel(d)}</span>
+  </div>
+  <div class="body">
+    <Heading class="t"><a href={destinationHref(d)}>{d.data.name}</a></Heading>
+    <p class="tag">{d.data.tagline}</p>
+    <ul class="meta">
+      <li><Icon name="route" size={17} />{d.data.drive}</li>
+      <li><Icon name="clock" size={17} />{d.data.tripLength}</li>
+    </ul>
+    <span class="more" aria-hidden="true">See details<Icon name="arrow" size={17} /></span>
+  </div>
+</article>
+
+<style>
+  .dcard { position: relative; display: flex; flex-direction: column; transition: transform .15s, box-shadow .15s; }
+  .dcard:hover { transform: translateY(-2px); box-shadow: 0 1px 2px rgba(2, 31, 60, .06), 0 16px 34px -16px rgba(2, 31, 60, .4); }
+  .art { position: relative; aspect-ratio: 16 / 9; background: var(--teal-50); }
+  .art .pill { position: absolute; left: 14px; top: 14px; }
+  .is-soon .art :global(svg) { filter: saturate(.75); }
+  .body { display: flex; flex-direction: column; gap: 6px; padding: 18px 20px 20px; flex: 1; }
+  .t { font-size: 1.22rem; font-weight: 800; letter-spacing: .02em; }
+  .t a { color: var(--navy); text-decoration: none; }
+  .t a::after { content: ''; position: absolute; inset: 0; border-radius: var(--radius); }
+  .t a:focus-visible { outline: none; }
+  .t a:focus-visible::after { outline: 3px solid var(--sun-deep); outline-offset: 3px; }
+  .tag { margin: 0; color: var(--ink-muted); font-size: .97rem; line-height: 1.5; }
+  .meta { list-style: none; padding: 0; margin: 6px 0 0; display: grid; gap: 4px; font-size: .88rem; color: var(--ink); }
+  .meta li { display: flex; align-items: center; gap: 8px; }
+  .meta :global(svg) { color: var(--teal-deep); flex: none; }
+  .more { margin-top: auto; padding-top: 12px; display: inline-flex; align-items: center; gap: 6px; font-weight: 700; font-size: .92rem; color: var(--teal-ink); }
+  .dcard:hover .more { color: var(--navy); }
+</style>

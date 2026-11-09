@@ -2,7 +2,7 @@
 layout: ../../layouts/Legal.astro
 title: Release and assumption of risk
 description: The release every guest, or a parent for a minor, signs before a trip.
-updated: October 2026
+updated: November 2026
 draft: true
 ---
 
@@ -10,7 +10,7 @@ Every guest signs this release before the trip begins. A parent or legal guardia
 
 ## 1. The trip
 
-I am taking part in a private sightseeing trip in Northern Arizona operated by Three Tickets to Adventure LLC ("the Company"), which may include travel by car on highways and mountain roads, short walks at viewpoints and visits to third-party venues.
+I am taking part in a private trip or ride operated by Three Tickets to Adventure LLC ("the Company"), which may include travel by car on highways and mountain roads in Arizona and neighboring states, short walks at viewpoints and visits to third-party venues.
 
 ## 2. Risks I understand
 

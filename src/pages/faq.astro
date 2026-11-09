@@ -2,42 +2,48 @@
 import Base from '../layouts/Base.astro';
 import { site } from '../config';
 const c = site.cancellation;
+const t = site.trips;
+const who = site.driver.name;
 
 const groups = [
   {
     h: 'Booking and paying',
     qs: [
-      { q: 'How do I book?', a: `Send a request from any trip page. It takes two minutes and no card. We reply within ${site.booking.confirmWithinHours} hours with the plan and a secure payment link.` },
-      { q: 'Is the price per person?', a: `No, per car. The price covers up to ${site.vehicle.baseGuests} guests; guests 5 and 6 pay a small extra fee shown on each trip.` },
-      { q: 'Is tax included?', a: 'Yes. Arizona tax is in the price you see. Park entry, tastings and admission tickets are passed on at cost and listed on each trip.' },
-      { q: 'How far ahead should I book?', a: `At least ${site.booking.minNoticeHours} hours. Weekends in spring and fall fill first, so earlier is better. For anything sooner, call or text.` },
-      { q: 'Do you offer gift vouchers?', a: 'Not yet. They are coming once online payment is live.' },
+      { q: 'How do I book?', a: `Text ${who} at ${site.contact.phoneDisplay} or email ${site.contact.email} with where you want to go, the date, how many of you there are and where to pick you up. The trip planner on this site writes that message for you. He replies with the plan and the price, and the trip is booked once you confirm and pay.` },
+      { q: 'How much does a trip cost?', a: 'Each trip is quoted for the whole car, not per person, and depends on the distance and how long the driver waits. Text for a quote. The price is agreed in writing before you pay and includes Arizona tax. Park entry, guided tours, tastings and tickets are extra, charged at cost.' },
+      { q: 'How many people can ride?', a: `Up to ${t.maxPassengers} passengers, all from your group. We never share the car with strangers.` },
+      { q: 'How far ahead should I book?', a: `At least ${t.minNoticeHours} hours. Weekends in spring and fall fill first, so earlier is better. For anything sooner, text ${who}; he will tell you if he can make it.` },
+      { q: 'How do I pay?', a: `Once your trip is confirmed, ${who} sends the agreed price and a secure way to pay. Card details never go through this website.` },
     ],
   },
   {
     h: 'Cancellations and weather',
     qs: [
-      { q: 'What if we need to cancel?', a: `Free up to ${c.freeUntilHours} hours before pickup. Inside ${c.freeUntilHours} hours we refund ${c.lateRefundPercent}%. No-shows are not refunded.` },
+      { q: 'What if we need to cancel?', a: `Free up to ${c.freeUntilHours} hours before pickup. Inside ${c.freeUntilHours} hours we refund ${c.lateRefundPercent}%. No-shows are not refunded. See the full cancellation policy.` },
       { q: 'What if the weather turns?', a: 'If snow, flash-flood warnings, or a road or park closure make the trip unsafe or impossible, we tell you as early as we can and you choose a full refund or a new date.' },
-      { q: 'What about government shutdowns?', a: 'If a national park closes, the same rule applies: full refund or a new date.' },
+      { q: 'What about government shutdowns?', a: 'If a national park closes, the same rule applies: a full refund or a new date.' },
     ],
   },
   {
     h: 'On the day',
     qs: [
-      { q: 'Where do you pick up?', a: 'At your hotel or rental in Flagstaff. Sedona pickups are included on trips that pass through Sedona; elsewhere, ask.' },
-      { q: 'Can we bring children?', a: 'Yes. Children who need a car seat or booster under Arizona law need one in the car; tell us when you book.' },
+      { q: 'Where do you pick up?', a: `${t.pickupArea}. Hotels, rentals, homes, the train station: tell us the address.` },
+      { q: 'How much luggage fits?', a: 'With 3 or fewer passengers the third row folds flat and suitcases fit easily. With 5 or 6 passengers there is room for carry-on bags only. Tell us what you are bringing when you book.' },
+      { q: 'How early or late can you pick up?', a: 'Any time, by arrangement: sunrise trips and late flights included. Tell us when you book.' },
+      { q: 'Can we bring children?', a: 'Yes. Children who need a car seat or booster under Arizona law need one in the car, so please bring it and tell us when you book.' },
+      { q: 'Can we bring a pet?', a: 'Service animals only.' },
       { q: 'Can we drink on the wine trip?', a: 'At the tasting rooms, yes, if you are 21 or over. Not in the car: bottles you buy ride sealed in the back.' },
-      { q: 'What time zone are we in?', a: 'Arizona stays on Mountain Standard Time all year. The Navajo Nation, including Antelope Canyon, observes daylight saving time, so summer tour times there run an hour ahead.' },
-      { q: 'Is the car accessible?', a: 'It is not wheelchair accessible. A folding wheelchair fits in the back with 3 or fewer guests. Each trip page lists walking distances, restrooms and altitude.' },
+      { q: 'What time zone are we in?', a: 'Arizona stays on Mountain Standard Time all year. The Navajo Nation, including Monument Valley and Antelope Canyon, observes daylight saving time, so in summer its clocks run an hour ahead. Las Vegas is an hour behind Arizona from November to March.' },
+      { q: 'Is the car accessible?', a: 'It is not wheelchair accessible. A folding wheelchair fits in the back with 3 or fewer passengers. Each destination page lists what to expect on foot.' },
     ],
   },
   {
     h: 'Where we go',
     qs: [
-      { q: 'Why can\'t I book the Grand Canyon yet?', a: 'Commercial tours in national parks need a permit from the National Park Service. We are applying for the 2027 season and will open bookings the day it is issued.' },
-      { q: 'Do you go to Las Vegas or Monument Valley?', a: 'No. We operate within Arizona only, and the Monument Valley visitor area is across the line in Utah.' },
-      { q: 'Do you lead hikes?', a: 'Not at the moment. Guided hikes on National Forest and park trails need their own permits.' },
+      { q: 'Why are some destinations marked coming soon?', a: 'Commercial trips into national parks, onto Navajo Nation land and to airports each need their own permit. We open each destination the day its permit is issued, starting with the Grand Canyon applications for 2027.' },
+      { q: 'Do you go to Las Vegas and Monument Valley?', a: 'Soon. Both trips cross a state line (the Monument Valley visitor center is in Utah), and paid trips across a state line need federal operating authority. They open as soon as it is in place.' },
+      { q: 'Can you take us somewhere that is not listed?', a: `Often, yes. The destinations on this site are examples. Text ${who} the place and the date and he will tell you if he can take you.` },
+      { q: 'Do you lead hikes?', a: 'No. We can drop you at a trailhead and pick you up once our Forest Service permit is in place, but guided hikes need their own permits.' },
     ],
   },
 ];
@@ -47,18 +53,21 @@ const ld = {
   mainEntity: groups.flatMap((g) => g.qs).map((x) => ({ '@type': 'Question', name: x.q, acceptedAnswer: { '@type': 'Answer', text: x.a } })),
 };
 ---
-<Base title="FAQ" description="Answers about booking, prices, cancellations, weather, pickups, children and accessibility for private trips from Flagstaff." jsonLd={ld}>
+<Base title="FAQ" description="Answers about booking by text, prices, passengers, cancellations, weather, pickups, luggage, children and accessibility." jsonLd={ld}>
   <section>
     <div class="wrap narrow">
       <nav class="crumbs small" aria-label="Breadcrumb"><a href="/">Home</a></nav>
       <h1>Questions, answered plainly</h1>
-      <p class="lede">Anything not here? <a href="/contact/">Ask us</a>; a person answers.</p>
+      <p class="lede">Anything not here? <a href="/contact/">Ask {who}</a>; he answers himself.</p>
       {groups.map((g) => (
         <div class="group">
           <h2>{g.h}</h2>
           {g.qs.map((x) => <details class="faq"><summary>{x.q}</summary><p>{x.a}</p></details>)}
         </div>
       ))}
+      <p class="small muted policies">
+        The details are in our <a href="/legal/terms/">trip terms</a> and <a href="/legal/cancellation/">cancellation policy</a>.
+      </p>
     </div>
   </section>
 </Base>
@@ -68,5 +77,6 @@ const ld = {
   .crumbs a { color: var(--ink-muted); }
   h1 { margin-bottom: 12px; }
   .group { margin-top: 40px; }
-  .group h2 { font-size: 1.4rem; margin-bottom: 4px; }
+  .group h2 { font-size: 1.15rem; letter-spacing: .1em; margin-bottom: 4px; color: var(--teal-ink); }
+  .policies { margin-top: 36px; }
 </style>

@@ -1,46 +1,53 @@
 ---
 import Base from '../layouts/Base.astro';
-import Landscape from '../components/Landscape.astro';
+import Icon from '../components/Icon.astro';
 import { site, heldCredentials } from '../config';
+import { smsHref, textAbout } from '../lib/contact';
 const held = heldCredentials();
+
+const how = [
+  { h: 'Your group only', p: `One party per car, up to ${site.trips.maxPassengers} passengers. Never a bus, never strangers in the back row.` },
+  { h: 'Text first', p: `Plans are made by text or email, so you have everything in writing: the plan, the pickup time and one price for the whole car.` },
+  { h: 'Only trips we are allowed to run', p: 'Trips into national parks, onto Navajo Nation land, to airports and across state lines open only once the permit or authority is in place. Until then they are marked coming soon.' },
+  { h: 'Honest prices', p: 'The price we quote includes Arizona tax. Park fees, tours and tastings are passed on at cost.' },
+];
 ---
-<Base title="About" description="Three Tickets to Adventure is a small Flagstaff company: one car, one local driver, private trips across Northern Arizona.">
+<Base title={`About ${site.driver.name}`} description={`${site.name} is a small Flagstaff company: one car, one local driver, private rides across Northern Arizona and beyond.`}>
   <section>
     <div class="wrap split">
       <div>
         <nav class="crumbs small" aria-label="Breadcrumb"><a href="/">Home</a></nav>
         <p class="eyebrow">About</p>
-        <h1>Small on purpose</h1>
+        <h1>Meet {site.driver.name}</h1>
         <p class="lede">
-          {site.name} is one car and one local driver in {site.base.city}. That is the whole point: the person who
-          answers your message is the person who picks you up.
+          {site.name} is one car and one driver in {site.base.city}. The person who answers your text is the person who
+          picks you up.
         </p>
         {site.driver.bio.map((p) => <p>{p}</p>)}
-        <p class="sig">{site.driver.name}</p>
+        <div class="btn-row" data-primary-cta>
+          <a class="btn btn-text" href={smsHref(textAbout())}><Icon name="text" />Text {site.driver.name}</a>
+        </div>
       </div>
-      <div class="card portrait">
-        <Landscape variant="night" />
-        <p class="small muted cap">A photo of the driver and the car goes here.</p>
-      </div>
+      <figure class="badge-fig">
+        <picture>
+          <source srcset="/brand/logo.webp" type="image/webp" />
+          <img src="/brand/logo.png" width="265" height="280" alt={`${site.name} logo: three tickets in front of mountains, red rocks and a winding road`} />
+        </picture>
+        <figcaption class="small muted">A photo of {site.driver.name} with the car goes here.</figcaption>
+      </figure>
     </div>
   </section>
 
   <section class="band">
     <div class="wrap">
       <h2>How we work</h2>
-      <div class="grid grid-3 how">
-        <div>
-          <h3>We only sell what we are allowed to run</h3>
-          <p class="muted">Trips on National Park, National Forest or Navajo Nation land open only once the permit is issued. You will see "opening" on those trips until then.</p>
-        </div>
-        <div>
-          <h3>Arizona only</h3>
-          <p class="muted">Every trip starts and ends in Arizona. That keeps us inside the rules we are licensed for, and it is where we know the roads.</p>
-        </div>
-        <div>
-          <h3>Honest prices</h3>
-          <p class="muted">The price on the page includes Arizona tax. Park fees and tastings are passed on at cost and listed on each trip.</p>
-        </div>
+      <div class="grid grid-2 how">
+        {how.map((x) => (
+          <div class="card how-card">
+            <h3>{x.h}</h3>
+            <p class="muted">{x.p}</p>
+          </div>
+        ))}
       </div>
       {held.length > 0 && (
         <div class="creds">
@@ -50,6 +57,7 @@ const held = heldCredentials();
       )}
     </div>
   </section>
+
 </Base>
 
 <style>
@@ -57,12 +65,15 @@ const held = heldCredentials();
   .crumbs a { color: var(--ink-muted); }
   h1 { margin-bottom: 14px; }
   .split { display: grid; gap: 32px; align-items: center; }
-  @media (min-width: 860px) { .split { grid-template-columns: 1.1fr 0.9fr; gap: 56px; } }
-  .portrait { aspect-ratio: 4 / 5; position: relative; }
-  .cap { position: absolute; left: 0; right: 0; bottom: 0; margin: 0; padding: 12px 16px; background: rgba(251,248,243,.92); }
-  .sig { font-family: var(--font-display); font-size: 1.3rem; color: var(--pine-900); }
+  @media (min-width: 860px) { .split { grid-template-columns: 1.15fr .85fr; gap: 56px; } }
+  .btn-row { margin-top: 8px; }
+  .badge-fig { margin: 0; justify-self: center; text-align: center; background: var(--white); border: 1px solid var(--line); border-radius: var(--radius); padding: 28px 28px 18px; box-shadow: var(--shadow); }
+  .badge-fig img { width: min(100%, 240px); margin: 0 auto; }
+  .badge-fig figcaption { margin-top: 12px; }
   .how { margin-top: 20px; }
+  .how-card { padding: 22px; }
   .how h3 { margin-bottom: 8px; }
+  .how p { margin: 0; }
   .creds { margin-top: 32px; }
   .creds h3 { margin-bottom: 12px; }
 </style>

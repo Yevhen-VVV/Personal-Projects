@@ -5,7 +5,7 @@ const { frontmatter } = Astro.props;
 const { title, description, updated, draft = true } = frontmatter as { title: string; description: string; updated: string; draft?: boolean };
 const path = Astro.url.pathname;
 ---
-<Base title={title} description={description}>
+<Base title={title} description={description} textBar={null}>
   <section>
     <div class="wrap layout">
       <nav class="side small" aria-label="Policies">
@@ -33,8 +33,10 @@ const path = Astro.url.pathname;
   @media (min-width: 900px) { .layout { grid-template-columns: 240px minmax(0, 1fr); gap: 56px; } }
   .side ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 4px; }
   .side a { display: block; padding: 8px 10px; border-radius: 8px; text-decoration: none; color: var(--ink); }
-  .side a[aria-current='page'] { background: var(--pine-100); color: var(--pine-900); font-weight: 600; }
+  .side a:hover { background: var(--teal-50); }
+  .side a[aria-current='page'] { background: var(--teal-50); color: var(--teal-ink); font-weight: 700; }
   @media (min-width: 900px) { .side { position: sticky; top: 96px; align-self: start; } }
-  h1 { font-size: clamp(1.9rem, 4.5vw, 2.6rem); margin-bottom: 10px; }
+  h1 { font-size: clamp(1.6rem, 4vw, 2.3rem); margin-bottom: 10px; }
+  article :global(table) { margin: 0 0 1.2em; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--white); display: block; overflow-x: auto; }
   .notice { margin: 18px 0 28px; }
 </style>

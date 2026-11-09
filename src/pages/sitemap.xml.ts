@@ -1,12 +1,12 @@
 import type { APIRoute } from 'astro';
 import { site, legalPages } from '../config';
-import { getTrips } from '../lib/trips';
+import { getDestinations, destinationHref } from '../lib/destinations';
 
 export const GET: APIRoute = async () => {
-  const trips = await getTrips();
+  const destinations = await getDestinations();
   const paths = [
-    '/', '/trips/', '/book/', '/the-car/', '/three-tickets/', '/about/', '/faq/', '/contact/', '/concierge/',
-    ...trips.map((t) => `/trips/${t.id}/`),
+    '/', '/destinations/', '/plan/', '/the-car/', '/about/', '/faq/', '/contact/', '/concierge/',
+    ...destinations.map(destinationHref),
     ...legalPages.map((l) => l.href),
   ];
   const urls = paths.map((p) => `  <url><loc>${new URL(p, site.url).href}</loc></url>`).join('\n');

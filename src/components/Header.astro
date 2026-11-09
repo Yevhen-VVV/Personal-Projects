@@ -1,12 +1,23 @@
 ---
-import Logo from './Logo.astro';
-import { nav } from '../config';
+import Icon from './Icon.astro';
+import { site, nav } from '../config';
+import { smsHref, textAbout } from '../lib/contact';
 const path = Astro.url.pathname;
-const isCurrent = (href: string) => (href === '/' ? path === '/' : path.startsWith(href));
+const isCurrent = (href: string) => path.startsWith(href);
+const text = smsHref(textAbout());
 ---
 <header class="site-header">
   <div class="wrap bar">
-    <a href="/" class="home" aria-label="Three Tickets to Adventure, home"><Logo /></a>
+    <a href="/" class="home" aria-label={`${site.name}, home`}>
+      <picture>
+        <source srcset="/brand/badge.webp" type="image/webp" />
+        <img src="/brand/badge.png" width="54" height="54" alt="" />
+      </picture>
+      <span class="wordmark" aria-hidden="true">
+        <span class="w1">Three Tickets</span>
+        <span class="w2">to Adventure</span>
+      </span>
+    </a>
 
     <nav class="desktop" aria-label="Main">
       {nav.map((n) => (
@@ -15,17 +26,17 @@ const isCurrent = (href: string) => (href === '/' ? path === '/' : path.startsWi
     </nav>
 
     <div class="actions">
-      <a class="btn btn-book cta" href="/book/">Request a trip</a>
+      <a class="btn btn-text cta" href={text}><Icon name="text" />Text {site.driver.name}</a>
       <details class="mobile">
         <summary aria-label="Menu">
-          <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
+          <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" /></svg>
         </summary>
-        <nav aria-label="Mobile">
+        <nav aria-label="Menu">
           {nav.map((n) => (
             <a href={n.href} aria-current={isCurrent(n.href) ? 'page' : undefined}>{n.label}</a>
           ))}
-          <a href="/contact/">Contact</a>
-          <a href="/book/" class="menu-book">Request a trip</a>
+          <a href="/plan/" aria-current={isCurrent('/plan/') ? 'page' : undefined}>Plan a trip</a>
+          <a href={text} class="menu-text"><Icon name="text" />Text {site.driver.name}</a>
         </nav>
       </details>
     </div>
@@ -34,38 +45,53 @@ const isCurrent = (href: string) => (href === '/' ? path === '/' : path.startsWi
 
 <style>
   .site-header {
-    position: sticky; top: 0; z-index: 50;
-    background: rgba(251, 248, 243, 0.94);
+    position: sticky; top: env(safe-area-inset-top, 0px); z-index: 50;
+    background: rgba(254, 249, 237, 0.95);
     backdrop-filter: saturate(140%) blur(8px);
     border-bottom: 1px solid var(--line);
   }
-  .bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 72px; }
-  .home { text-decoration: none; }
-  .desktop { display: none; gap: 4px; }
+  .bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 76px; }
+  .home { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--navy); }
+  .home img { width: 54px; height: 54px; }
+  .wordmark { display: grid; line-height: 1.05; text-transform: uppercase; }
+  .w1 { font-size: .64rem; font-weight: 700; letter-spacing: .3em; color: var(--teal-ink); }
+  .w2 { font-size: 1.06rem; font-weight: 800; letter-spacing: .05em; }
+  .desktop { display: none; gap: 2px; }
   .desktop a, .mobile nav a {
-    text-decoration: none; color: var(--ink); font-weight: 500; padding: 8px 12px; border-radius: 8px;
+    text-decoration: none; color: var(--navy); font-weight: 600; font-size: .95rem;
+    padding: 8px 11px; border-radius: 999px;
   }
-  .desktop a:hover, .desktop a[aria-current='page'] { background: var(--pine-100); color: var(--pine-900); }
+  .desktop a:hover { background: var(--teal-50); }
+  .desktop a[aria-current='page'] { background: var(--teal-50); color: var(--teal-ink); box-shadow: inset 0 0 0 1.5px #bfe3e8; }
   .actions { display: flex; align-items: center; gap: 8px; }
-  .cta { min-height: 42px; padding: 10px 16px; font-size: .95rem; }
+  .cta { min-height: 44px; padding: 9px 18px; font-size: .95rem; white-space: nowrap; }
   .mobile { position: relative; }
   .mobile summary {
-    list-style: none; cursor: pointer; width: 44px; height: 44px; display: grid; place-items: center;
-    border-radius: 10px; border: 1px solid var(--line); background: var(--white); color: var(--pine-900);
+    list-style: none; cursor: pointer; width: 46px; height: 46px; display: grid; place-items: center;
+    border-radius: 999px; border: 1.5px solid var(--line); background: var(--white); color: var(--navy);
   }
   .mobile summary::-webkit-details-marker { display: none; }
+  .mobile[open] summary { border-color: var(--teal-deep); }
   .mobile nav {
-    position: absolute; right: 0; top: 52px; width: min(260px, calc(100vw - 32px));
-    display: grid; padding: 8px; background: var(--white); border: 1px solid var(--line);
-    border-radius: 12px; box-shadow: var(--shadow);
+    position: absolute; right: 0; top: 56px; width: min(270px, calc(100vw - 32px));
+    display: grid; gap: 2px; padding: 8px; background: var(--white); border: 1px solid var(--line);
+    border-radius: 16px; box-shadow: var(--shadow);
   }
-  .mobile nav a { padding: 12px 14px; }
-  .mobile nav a[aria-current='page'] { background: var(--pine-100); }
-  .mobile nav .menu-book { margin-top: 6px; background: var(--rust-600); color: var(--white); text-align: center; font-weight: 600; }
-  .cta { white-space: nowrap; }
-  /* Phones: the sticky booking bar takes over, so the header stays uncluttered. */
-  @media (max-width: 559px) { .cta { display: none; } }
-  @media (min-width: 960px) {
+  .mobile nav a { padding: 12px 14px; border-radius: 10px; font-size: 1rem; }
+  .mobile nav a[aria-current='page'] { background: var(--teal-50); color: var(--teal-ink); }
+  .mobile nav .menu-text {
+    display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 6px;
+    background: var(--sun); color: var(--navy); font-weight: 700; border-radius: 999px;
+  }
+  .mobile nav .menu-text svg { width: 18px; height: 18px; }
+  /* Phones: the sticky text bar takes over, so the header stays uncluttered. */
+  @media (max-width: 559px) {
+    .cta { display: none; }
+    .home img { width: 46px; height: 46px; }
+    .w2 { font-size: .95rem; }
+    .bar { min-height: 66px; }
+  }
+  @media (min-width: 1000px) {
     .desktop { display: flex; }
     .mobile { display: none; }
   }

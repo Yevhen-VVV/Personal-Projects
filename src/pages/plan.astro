@@ -1,0 +1,247 @@
+---
+import Base from '../layouts/Base.astro';
+import Icon from '../components/Icon.astro';
+import { site } from '../config';
+import { getDestinations } from '../lib/destinations';
+
+const all = await getDestinations();
+const open = all.filter((d) => d.open);
+const soon = all.filter((d) => !d.open);
+const data = all.map((d) => ({
+  id: d.id,
+  name: d.data.name,
+  open: d.open,
+  airport: d.data.rideTypes.includes('airport'),
+}));
+---
+<Base
+  title="Plan a trip"
+  description={`Fill in a few details and send them to ${site.driver.name} as a text or an email. Nothing is sent until you press send.`}
+  textBar={null}
+>
+  <section class="plan">
+    <div class="wrap layout">
+      <div class="intro">
+        <nav class="crumbs small" aria-label="Breadcrumb"><a href="/">Home</a></nav>
+        <h1>Plan a trip</h1>
+        <p class="lede">
+          Fill in what you know and we will write the message for you. Send it to {site.driver.name} as a text or an email;
+          nothing leaves this page until you press send in your own app.
+        </p>
+        <ul class="ticks">
+          <li>Up to {site.trips.maxPassengers} passengers, your group only</li>
+          <li>Book at least {site.trips.minNoticeHours} hours ahead</li>
+          <li>{site.driver.name} replies with the plan and one price for the whole car</li>
+        </ul>
+      </div>
+
+      <form id="plan-form" class="card form" novalidate>
+        <div class="field">
+          <label for="to">Where to?</label>
+          <select id="to" name="to" required aria-describedby="to-hint">
+            <option value="">Choose a destination</option>
+            <optgroup label="Available now">
+              {open.map((d) => <option value={d.id}>{d.data.name}</option>)}
+              <option value="other">Somewhere else</option>
+            </optgroup>
+            <optgroup label="Coming soon (ask to hear when it opens)">
+              {soon.map((d) => <option value={d.id}>{d.data.name}</option>)}
+            </optgroup>
+          </select>
+          <p class="hint" id="to-hint">Coming-soon trips are not bookable yet. Choosing one asks {site.driver.name} to tell you when it opens.</p>
+        </div>
+
+        <div class="field" data-show="other" hidden>
+          <label for="where">Where would you like to go?</label>
+          <input id="where" name="where" type="text" autocomplete="off" />
+        </div>
+
+        <div class="field" data-show="airport" hidden>
+          <label for="flight">Flight number <span class="opt">(optional)</span></label>
+          <input id="flight" name="flight" type="text" autocomplete="off" placeholder="For example AA 1234" />
+        </div>
+
+        <div class="row">
+          <div class="field">
+            <label for="date">Date</label>
+            <input id="date" name="date" type="date" aria-describedby="date-hint" />
+            <p class="hint" id="date-hint" aria-live="polite"></p>
+          </div>
+          <div class="field">
+            <label for="time">Pickup time <span class="opt">(optional)</span></label>
+            <input id="time" name="time" type="time" />
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="field">
+            <label for="pax">Passengers</label>
+            <select id="pax" name="pax">
+              {Array.from({ length: site.trips.maxPassengers }, (_, i) => i + 1).map((n) => (
+                <option value={n} selected={n === 2}>{n}</option>
+              ))}
+            </select>
+          </div>
+          <div class="field">
+            <label for="name">Your name</label>
+            <input id="name" name="name" type="text" autocomplete="name" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="pickup">Pickup from</label>
+          <input id="pickup" name="pickup" type="text" autocomplete="off" placeholder="Hotel, rental or address" />
+          <p class="hint">{site.trips.pickupArea}.</p>
+        </div>
+
+        <div class="field">
+          <label for="notes">Anything else? <span class="opt">(optional)</span></label>
+          <textarea id="notes" name="notes" rows="3" placeholder="Luggage, car seats, a sunset you do not want to miss"></textarea>
+        </div>
+
+        <div class="preview">
+          <p class="label" id="msg-label">Your message</p>
+          <pre id="msg" aria-labelledby="msg-label" aria-live="polite"></pre>
+        </div>
+
+        <p class="error" id="err" role="alert" hidden>Choose a destination first.</p>
+
+        <div class="send">
+          <a class="btn btn-text" id="send-text" href="#"><Icon name="text" />Text it to {site.driver.name}</a>
+          <a class="btn btn-quiet" id="send-mail" href="#"><Icon name="mail" />Email it</a>
+          <button class="btn btn-quiet" id="copy" type="button"><Icon name="copy" /><span>Copy message</span></button>
+        </div>
+        <p class="small muted fine">
+          Texts go to {site.contact.phoneDisplay} from your phone's messages app. On a computer, copy the message and text it
+          from your phone, or email it to {site.contact.email}.
+        </p>
+      </form>
+    </div>
+  </section>
+
+  <script type="application/json" id="plan-data" set:html={JSON.stringify(data)} />
+</Base>
+
+<script>
+  import { site } from '../config';
+  import { smsHref, mailtoHref } from '../lib/contact';
+
+  type D = { id: string; name: string; open: boolean; airport: boolean };
+  const data: D[] = JSON.parse(document.getElementById('plan-data')!.textContent || '[]');
+  const form = document.getElementById('plan-form') as HTMLFormElement;
+  const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+  const to = $<HTMLSelectElement>('to');
+  const date = $<HTMLInputElement>('date');
+  const dateHint = $<HTMLParagraphElement>('date-hint');
+  const msg = $<HTMLPreElement>('msg');
+  const err = $<HTMLParagraphElement>('err');
+  const sendText = $<HTMLAnchorElement>('send-text');
+  const sendMail = $<HTMLAnchorElement>('send-mail');
+  const copy = $<HTMLButtonElement>('copy');
+
+  // Earliest date: the minimum notice from now, in Arizona time.
+  const azDate = (t: number) => new Intl.DateTimeFormat('en-CA', { timeZone: site.timezone }).format(new Date(t));
+  const minDate = azDate(Date.now() + site.trips.minNoticeHours * 3600e3);
+  date.min = minDate;
+
+  const prettyDate = (v: string) =>
+    new Date(`${v}T12:00:00Z`).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+  const prettyTime = (v: string) => {
+    const [h, m] = v.split(':').map(Number);
+    return `${((h + 11) % 12) + 1}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`;
+  };
+
+  // Preselect from ?to=slug (links from destination pages).
+  const pre = new URLSearchParams(location.search).get('to');
+  if (pre && [...to.options].some((o) => o.value === pre)) to.value = pre;
+
+  function build() {
+    const f = new FormData(form);
+    const v = (k: string) => String(f.get(k) || '').trim();
+    const d = data.find((x) => x.id === v('to'));
+    const other = v('to') === 'other';
+
+    form.querySelectorAll<HTMLElement>('[data-show]').forEach((el) => {
+      el.hidden = el.dataset.show === 'other' ? !other : !d?.airport;
+    });
+
+    const lines: string[] = [];
+    if (d && !d.open) {
+      lines.push(`Hi ${site.driver.name}, please tell me when you open bookings for ${d.name}.`);
+      if (v('date')) lines.push(`Date I have in mind: ${prettyDate(v('date'))}`);
+    } else {
+      lines.push(`Hi ${site.driver.name}, I'd like to arrange a trip.`);
+      lines.push(`Where to: ${d ? d.name : other ? v('where') || 'somewhere else' : '(not chosen yet)'}`);
+      if (v('date')) lines.push(`Date: ${prettyDate(v('date'))}`);
+      if (v('time')) lines.push(`Pickup time: ${prettyTime(v('time'))}`);
+    }
+    lines.push(`Passengers: ${v('pax')}`);
+    if (v('pickup')) lines.push(`Pickup from: ${v('pickup')}`);
+    if (d?.airport && v('flight')) lines.push(`Flight: ${v('flight')}`);
+    if (v('notes')) lines.push(`Notes: ${v('notes')}`);
+    if (v('name')) lines.push(`Name: ${v('name')}`);
+    const text = lines.join('\n');
+    msg.textContent = text;
+
+    dateHint.textContent =
+      v('date') && v('date') < minDate
+        ? `That is less than ${site.trips.minNoticeHours} hours away. Send it anyway and ${site.driver.name} will tell you if he can make it.`
+        : '';
+
+    const ready = Boolean(v('to'));
+    const subject = d && !d.open ? `${d.name}: tell me when it opens` : `Trip request${d ? `: ${d.name}` : ''}`;
+    for (const [a, href] of [[sendText, smsHref(text)], [sendMail, mailtoHref(subject, text)]] as const) {
+      if (ready) { a.href = href; a.removeAttribute('aria-disabled'); }
+      else { a.href = '#'; a.setAttribute('aria-disabled', 'true'); }
+    }
+    if (ready) err.hidden = true;
+    return { ready, text };
+  }
+
+  form.addEventListener('input', build);
+  form.addEventListener('change', build);
+  form.addEventListener('submit', (e) => e.preventDefault());
+  for (const a of [sendText, sendMail]) {
+    a.addEventListener('click', (e) => {
+      if (!build().ready) { e.preventDefault(); err.hidden = false; to.focus(); }
+    });
+  }
+  copy.addEventListener('click', async () => {
+    const { ready, text } = build();
+    if (!ready) { err.hidden = false; to.focus(); return; }
+    const label = copy.querySelector('span')!;
+    try {
+      await navigator.clipboard.writeText(text);
+      label.textContent = 'Copied';
+    } catch {
+      const r = document.createRange(); r.selectNodeContents(msg);
+      const s = getSelection(); s?.removeAllRanges(); s?.addRange(r);
+      label.textContent = 'Selected: press Copy';
+    }
+    setTimeout(() => { label.textContent = 'Copy message'; }, 2500);
+  });
+  build();
+</script>
+
+<style>
+  .layout { display: grid; gap: 32px; }
+  @media (min-width: 960px) { .layout { grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: 56px; align-items: start; } .intro { position: sticky; top: 110px; } }
+  .crumbs { margin-bottom: 18px; }
+  .crumbs a { color: var(--ink-muted); }
+  h1 { margin-bottom: 14px; }
+  .intro .lede { margin-bottom: 22px; }
+  .form { padding: 26px; display: grid; gap: 18px; }
+  @media (max-width: 520px) { .form { padding: 20px 16px; } }
+  .row { display: grid; gap: 18px; }
+  @media (min-width: 560px) { .row { grid-template-columns: 1fr 1fr; } }
+  .field[hidden] { display: none; }
+  .opt { font-weight: 500; color: var(--ink-muted); }
+  .hint:empty { display: none; }
+  .preview { background: var(--cream); border: 1.5px dashed #cbbfa6; border-radius: 14px; padding: 14px 16px; }
+  .preview .label { margin-bottom: 8px; font-size: .8rem; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-muted); }
+  pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font: 500 .98rem/1.6 var(--font); color: var(--navy); }
+  .error { margin: 0; color: #a3261b; font-weight: 700; }
+  .send { display: flex; flex-wrap: wrap; gap: 10px; }
+  @media (max-width: 520px) { .send .btn { width: 100%; } }
+  .fine { margin: 0; }
+</style>

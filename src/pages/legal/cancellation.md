@@ -2,7 +2,7 @@
 layout: ../../layouts/Legal.astro
 title: Cancellation and weather
 description: Free cancellation up to 72 hours before pickup, and a full refund or new date if weather or closures stop a trip.
-updated: October 2026
+updated: November 2026
 draft: true
 ---
 

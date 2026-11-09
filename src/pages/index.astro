@@ -1,151 +1,214 @@
 ---
 import Base from '../layouts/Base.astro';
-import Landscape from '../components/Landscape.astro';
-import TripCard from '../components/TripCard.astro';
+import DestinationMap from '../components/DestinationMap.astro';
+import DestinationCard from '../components/DestinationCard.astro';
+import SeatPlan from '../components/SeatPlan.astro';
+import Icon from '../components/Icon.astro';
 import { site } from '../config';
-import { getTrips } from '../lib/trips';
+import { getDestinations, destinationHref } from '../lib/destinations';
+import { smsHref, mailtoHref, textAbout } from '../lib/contact';
 
-const trips = await getTrips();
-const open = trips.filter((t) => t.data.bookable);
-const soon = trips.filter((t) => !t.data.bookable);
-
-const reasons = [
-  { h: 'One party per car', p: 'Your family or friends only. Never a bus, never strangers in the back row.' },
-  { h: `${site.vehicle.bestSeats} in the best seats, ${site.vehicle.maxGuests} at most`, p: `Priced per car, not per seat. Up to ${site.vehicle.baseGuests} guests ride at the base price.` },
-  { h: 'The price is the price', p: 'Arizona tax is included. Park fees and tastings are charged at cost and listed on every trip.' },
-  { h: 'A local who times the light', p: 'We leave when the light will be good where we are going, not when a timetable says so.' },
-];
+const all = await getDestinations();
+const featured = all.filter((d) => d.data.featured);
+const small = featured.filter((d) => d.data.size === 'small');
+const big = featured.filter((d) => d.data.size === 'big');
+const more = all.filter((d) => !d.data.featured);
+const text = smsHref(textAbout());
 
 const steps = [
-  { h: 'Request', p: 'Pick a trip, a date and your group. It takes two minutes and no card.' },
-  { h: 'Confirm', p: `We reply within ${site.booking.confirmWithinHours} hours with the plan and how to pay.` },
-  { h: 'Ride', p: 'Door-to-door pickup in Flagstaff or Sedona. Water and snacks on board.' },
+  { h: 'Text or email', p: `Tell ${site.driver.name} where you want to go, the date, how many of you there are and where to pick you up.` },
+  { h: 'Get the plan and the price', p: 'He replies with a plan and one price for the whole car, in writing. Arizona tax is included.' },
+  { h: 'Ride', p: 'He picks you up at your door. Your group only, with cold water on board.' },
 ];
 ---
 <Base
   title={site.name}
-  description="Private Grand Canyon, Sedona, wine country and night-sky trips from Flagstaff in a Highlander Platinum. One party per car, with a local at the wheel."
+  description={`Private rides from Flagstaff to the Grand Canyon, Sedona, Meteor Crater, Phoenix and beyond, for up to ${site.trips.maxPassengers} passengers. Text or email ${site.driver.name} to arrange your trip.`}
 >
   <section class="hero">
-    <div class="hero-art"><Landscape variant="canyon" /></div>
-    <div class="wrap hero-inner">
-      <p class="eyebrow">Private trips from Flagstaff, Arizona</p>
-      <h1>Northern Arizona,<br />privately.</h1>
-      <p class="lede">
-        The Grand Canyon, Sedona's red rocks and Verde Valley wine country in a
-        {site.vehicle.model.replace('2021 ', '')}, with a Flagstaff local driving. One party per car, never a bus.
-      </p>
-      <div class="btn-row" data-primary-cta>
-        <a class="btn btn-book" href="/book/">Request a trip</a>
-        <a class="btn btn-quiet" href="/trips/">See all trips</a>
+    <div class="wrap hero-grid">
+      <div class="hero-text">
+        <p class="hero-eyebrow">{site.base.city}, Arizona · Private rides</p>
+        <h1>{site.headline}</h1>
+        <p class="hero-lede">{site.tagline} {site.callToAction}</p>
+        <div class="btn-row" data-primary-cta>
+          <a class="btn btn-text" href={text}><Icon name="text" />Text {site.contact.phoneDisplay}</a>
+          <a class="btn btn-light" href={mailtoHref('Planning a trip')}><Icon name="mail" />Email us</a>
+        </div>
+        <p class="hero-plan"><a href="/plan/">Or plan your trip step by step<Icon name="arrow" size={18} /></a></p>
+      </div>
+      <div class="hero-photo">
+        <picture>
+          <source srcset="/brand/car-round.webp" type="image/webp" />
+          <img src="/brand/car-round.png" width="336" height="336" alt={`${site.driver.name}'s white Toyota Highlander on a street in downtown ${site.base.city}, with the San Francisco Peaks behind`} />
+        </picture>
+        <p class="sticker"><span>Up to</span><strong>{site.trips.maxPassengers}</strong><span>passengers</span></p>
       </div>
     </div>
   </section>
 
-  <section class="band">
+  <section class="where">
     <div class="wrap">
-      <div class="grid grid-4 reasons">
-        {reasons.map((r) => (
-          <div>
-            <h2 class="r-h">{r.h}</h2>
-            <p class="muted small">{r.p}</p>
-          </div>
-        ))}
-      </div>
-    </div>
-  </section>
-
-  <section>
-    <div class="wrap">
-      <p class="eyebrow">Taking requests now</p>
-      <h2>Start here</h2>
-      <p class="lede">Trips that need no land permit run first. Each one is private, unhurried and planned around you.</p>
-      <div class="grid grid-2 trips">
-        {open.map((t) => <TripCard trip={t} />)}
-      </div>
-    </div>
-  </section>
-
-  <section class="band">
-    <div class="wrap">
-      <p class="eyebrow">Coming soon</p>
-      <h2>Opening as our permits come through</h2>
-      <p class="lede">
-        We only sell trips we are allowed to run. These open as each permit is issued, starting with the
-        Grand Canyon in spring 2027.
-      </p>
-      <div class="grid grid-3 trips">
-        {soon.map((t) => <TripCard trip={t} />)}
-      </div>
-    </div>
-  </section>
-
-  <section>
-    <div class="wrap split">
-      <div class="car-art card"><Landscape variant="redrock" /></div>
-      <div>
-        <p class="eyebrow">The car</p>
-        <h2>Riders already ask about the car</h2>
+      <div class="head">
+        <div>
+          <p class="eyebrow">Where we go</p>
+          <h2>Day trips and rides from {site.base.city}</h2>
+        </div>
         <p class="lede">
-          A {site.vehicle.model}: leather, quiet hybrid power on the long climbs, and a glass roof made for
-          red rock and starlight.
+          The Grand Canyon is 80 miles north and Sedona 30 miles south. Phoenix and Las Vegas are a few hours away.
+          Tap a destination for the details.
         </p>
-        <a class="btn btn-quiet" href="/the-car/">See the car</a>
       </div>
+      <DestinationMap destinations={all} variant="home" id="home-map" />
+      <p class="all-link"><a href="/destinations/">See all destinations<Icon name="arrow" size={18} /></a></p>
     </div>
   </section>
 
-  <section class="band-pine">
+  <section class="band sizes">
+    <div class="wrap">
+      <p class="eyebrow">Big or small</p>
+      <h2>An afternoon out, or a whole day</h2>
+
+      <div class="size-head">
+        <h3>Small adventures</h3>
+        <p class="muted">An hour, a morning or an afternoon.</p>
+      </div>
+      <div class="grid grid-3">
+        {small.map((d) => <DestinationCard d={d} />)}
+      </div>
+
+      <div class="size-head">
+        <h3>Big adventures</h3>
+        <p class="muted">A full day out, or a long ride somewhere new.</p>
+      </div>
+      <div class="grid grid-4">
+        {big.map((d) => <DestinationCard d={d} />)}
+      </div>
+
+      <p class="also">
+        <span class="also-h">Also:</span>
+        {more.map((d, i) => (
+          <>
+            <a href={destinationHref(d)}>{d.data.name}</a>{i < more.length - 1 ? ' · ' : ''}
+          </>
+        ))}
+      </p>
+    </div>
+  </section>
+
+  <section class="how">
     <div class="wrap">
       <p class="eyebrow">How it works</p>
-      <h2>Three steps, no card up front</h2>
+      <h2>Three steps, all by text</h2>
       <ol class="grid grid-3 steps">
         {steps.map((s, i) => (
           <li>
-            <span class="n">{i + 1}</span>
+            <span class="n" aria-hidden="true">{i + 1}</span>
             <h3>{s.h}</h3>
             <p class="muted">{s.p}</p>
           </li>
         ))}
       </ol>
+      <div class="btn-row how-cta">
+        <a class="btn btn-text" href={text}><Icon name="text" />Text {site.driver.name}</a>
+        <a class="btn btn-quiet" href="/plan/">Plan a trip</a>
+      </div>
+      <p class="small muted">Book at least {site.trips.minNoticeHours} hours ahead. {site.contact.hours}.</p>
     </div>
   </section>
 
-  <section>
+  <section class="band car">
     <div class="wrap split">
-      <div>
-        <p class="eyebrow">The Three Tickets</p>
-        <h2>Three days, three signature trips</h2>
+      <div class="car-text">
+        <p class="eyebrow">The car</p>
+        <h2>A car people ask about</h2>
         <p class="lede">
-          Staying a few nights? The Grand Canyon, the red rocks and wine country on three days, planned as one
-          trip. Opening with the Grand Canyon in 2027.
+          A {site.vehicle.model}: leather, captain's chairs, a panoramic glass roof and quiet hybrid power on the long climbs.
         </p>
-        <a class="btn btn-quiet" href="/three-tickets/">About the bundle</a>
+        <ul class="ticks">
+          {site.vehicle.features.slice(0, 4).map((f) => <li>{f}</li>)}
+        </ul>
+        <a class="btn btn-quiet" href="/the-car/">See the car</a>
       </div>
-      <div class="car-art card"><Landscape variant="canyon-sunset" /></div>
+      <div class="card seat-card">
+        <SeatPlan id="home-seats" />
+      </div>
+    </div>
+  </section>
+
+  <section class="band-teal meet">
+    <div class="wrap meet-grid">
+      <div>
+        <p class="eyebrow">Meet your driver</p>
+        <h2>{site.driver.name}</h2>
+      </div>
+      <div>
+        <p class="lede">
+          The person who answers your text is the person who drives. {site.driver.bio[0]}
+        </p>
+        <div class="btn-row">
+          <a class="btn btn-text" href={text}><Icon name="text" />Text {site.driver.name}</a>
+          <a class="btn btn-light" href="/about/">About {site.driver.name}</a>
+        </div>
+      </div>
     </div>
   </section>
 </Base>
 
 <style>
-  .hero { position: relative; padding: 0; overflow: hidden; min-height: 560px; display: grid; }
-  .hero-art { position: absolute; inset: 0; }
-  .hero-art::after {
-    content: ''; position: absolute; inset: 0;
-    background: linear-gradient(180deg, rgba(251,248,243,.92) 0%, rgba(251,248,243,.82) 42%, rgba(251,248,243,0) 78%);
+  /* Hero: the flyer's teal panel, headline in tracked capitals. */
+  .hero { background: var(--teal-deep); color: var(--cream); padding-block: 56px 64px; overflow: hidden; }
+  .hero-grid { display: grid; gap: 36px; align-items: center; }
+  @media (min-width: 900px) { .hero-grid { grid-template-columns: minmax(0, 1.35fr) minmax(0, .65fr); gap: 48px; } .hero { padding-block: 76px 84px; } }
+  .hero-eyebrow { margin: 0 0 14px; font-size: .8rem; font-weight: 700; letter-spacing: .22em; text-transform: uppercase; color: var(--white); }
+  .hero h1 { color: var(--white); font-size: clamp(2rem, 5.2vw, 3.5rem); letter-spacing: .09em; line-height: 1.14; margin-bottom: 20px; }
+  .hero-lede { font-size: clamp(1.08rem, 2vw, 1.3rem); font-weight: 500; color: var(--cream); max-width: 34em; margin-bottom: 28px; }
+  .hero-plan { margin: 18px 0 0; }
+  .hero-plan a { display: inline-flex; align-items: center; gap: 8px; color: var(--white); font-weight: 600; }
+  .hero-plan a:hover { color: #ffe2b0; }
+  .hero-photo { position: relative; justify-self: center; width: min(100%, 340px); }
+  .hero-photo img { width: 100%; height: auto; border-radius: 50%; border: 7px solid var(--white); box-shadow: 0 18px 40px -18px rgba(2, 31, 60, .6); }
+  .sticker {
+    position: absolute; right: -6px; bottom: 6px; width: 112px; height: 112px; margin: 0; border-radius: 50%;
+    display: grid; place-content: center; text-align: center; line-height: 1.05;
+    background: var(--sun); color: var(--navy); box-shadow: 0 8px 20px -8px rgba(2, 31, 60, .5); transform: rotate(-8deg);
   }
-  .hero-inner { position: relative; padding-block: 72px 200px; }
-  .hero h1 { margin-bottom: 18px; }
-  .hero .lede { color: var(--ink); margin-bottom: 26px; }
-  @media (min-width: 900px) { .hero-inner { padding-block: 96px 240px; } }
-  .reasons .r-h { font-size: 1.1rem; margin-bottom: 8px; }
-  .reasons p { margin: 0; }
-  .trips { margin-top: 28px; }
-  .split { display: grid; gap: 32px; align-items: center; }
-  @media (min-width: 860px) { .split { grid-template-columns: 1fr 1fr; gap: 56px; } }
-  .car-art { aspect-ratio: 4 / 3; }
+  .sticker span { font-size: .72rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+  .sticker strong { font-size: 2.4rem; font-weight: 800; line-height: 1; }
+  @media (max-width: 899px) { .hero-photo { width: min(78%, 280px); } .sticker { width: 96px; height: 96px; } .sticker strong { font-size: 2rem; } }
+
+  .where { padding-top: 56px; }
+  .head { display: grid; gap: 8px 40px; margin-bottom: 24px; align-items: end; }
+  @media (min-width: 900px) { .head { grid-template-columns: 1fr 1fr; } }
+  .head .lede { margin: 0; }
+  .all-link { margin: 18px 0 0; }
+  .all-link a, .also a { font-weight: 700; }
+  .all-link a { display: inline-flex; align-items: center; gap: 8px; }
+
+  .size-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; margin: 36px 0 16px; }
+  .size-head h3 { font-size: 1.05rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--teal-ink); }
+  .size-head p { margin: 0; }
+  .also { margin: 30px 0 0; color: var(--ink-muted); line-height: 1.9; }
+  .also-h { font-weight: 700; color: var(--navy); margin-right: 6px; }
+
   .steps { list-style: none; padding: 0; margin: 28px 0 0; }
-  .steps li { border-top: 1px solid #2c4a40; padding-top: 18px; }
-  .steps .n { font-family: var(--font-display); font-size: 2rem; color: #f0c4a8; }
-  .steps h3 { margin: 6px 0 8px; }
+  .steps li { background: var(--white); border: 1px solid var(--line); border-radius: var(--radius); padding: 24px; }
+  .steps .n {
+    display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%;
+    background: var(--teal-deep); color: var(--white); font-weight: 800; font-size: 1.25rem; margin-bottom: 14px;
+  }
+  .steps h3 { margin-bottom: 8px; }
+  .steps p { margin: 0; }
+  .how-cta { margin: 28px 0 12px; }
+
+  .split { display: grid; gap: 32px; align-items: center; }
+  @media (min-width: 860px) { .split { grid-template-columns: 1.1fr .9fr; gap: 56px; } }
+  .car-text .lede { margin: 12px 0 20px; }
+  .car-text .ticks { margin-bottom: 26px; }
+  .seat-card { padding: 26px 22px; }
+
+  .meet-grid { display: grid; gap: 12px 48px; }
+  @media (min-width: 860px) { .meet-grid { grid-template-columns: .8fr 1.2fr; align-items: start; } }
+  .meet h2 { font-size: clamp(1.8rem, 4vw, 2.6rem); letter-spacing: .14em; }
+  .meet .lede { color: var(--cream); margin-bottom: 22px; }
 </style>

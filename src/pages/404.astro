@@ -1,12 +1,15 @@
 ---
 import Base from '../layouts/Base.astro';
 ---
-<Base title="Page not found" description="This page does not exist." bookBar={null}>
+<Base title="Page not found" description="This page does not exist." textBar={null}>
   <section>
     <div class="wrap narrow">
       <h1>Wrong turn</h1>
-      <p class="lede">That page does not exist. The trips are this way.</p>
-      <div class="btn-row"><a class="btn btn-quiet" href="/trips/">See all trips</a><a class="btn btn-quiet" href="/">Home</a></div>
+      <p class="lede">That page does not exist. The destinations are this way.</p>
+      <div class="btn-row">
+        <a class="btn btn-teal" href="/destinations/">See destinations</a>
+        <a class="btn btn-quiet" href="/">Home</a>
+      </div>
     </div>
   </section>
 </Base>

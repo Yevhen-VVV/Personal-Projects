@@ -6,8 +6,8 @@
  * Serves dist/ locally, opens every page at 5 widths, and fails on:
  *  - horizontal page scroll (layout wider than the screen)
  *  - broken internal links
- *  - images or SVGs without a size
- *  - pages missing a <title>, meta description or h1
+ *  - images without alt text, duplicate element ids
+ *  - pages missing a <title>, meta description or exactly one h1
  * Full-page screenshots land in audit/ for a human look.
  */
 import { createServer } from 'node:http';
@@ -18,7 +18,7 @@ import { chromium } from 'playwright';
 const dist = new URL('../dist/', import.meta.url).pathname;
 const outDir = new URL('../audit/', import.meta.url).pathname;
 const widths = [360, 390, 768, 1024, 1440];
-const types = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.xml': 'application/xml', '.txt': 'text/plain' };
+const types = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.xml': 'application/xml', '.txt': 'text/plain', '.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg' };
 
 async function listPages(dir, base = '') {
   const out = [];
@@ -59,6 +59,12 @@ for (const path of pages) {
       desc: document.querySelector('meta[name="description"]')?.getAttribute('content') || '',
       h1: document.querySelectorAll('h1').length,
       links: [...document.querySelectorAll('a[href^="/"]')].map((a) => a.getAttribute('href')),
+      noAlt: [...document.querySelectorAll('img:not([alt])')].map((i) => i.getAttribute('src')),
+      dupIds: (() => {
+        const seen = new Map();
+        document.querySelectorAll('[id]').forEach((el) => seen.set(el.id, (seen.get(el.id) || 0) + 1));
+        return [...seen].filter(([, n]) => n > 1).map(([id]) => id);
+      })(),
     }));
     if (r.sw > w + 1) problems.push(`${path} @${w}px: page is ${r.sw}px wide (horizontal scroll)`);
     if (w === 1440) {
@@ -66,6 +72,8 @@ for (const path of pages) {
       if (!r.desc) problems.push(`${path}: missing meta description`);
       if (r.h1 !== 1 && path !== '/404/') problems.push(`${path}: has ${r.h1} h1 elements`);
       r.links.forEach((l) => seenLinks.add(l.split('#')[0].split('?')[0]));
+      if (r.noAlt.length) problems.push(`${path}: images without alt: ${r.noAlt.join(', ')}`);
+      if (r.dupIds.length) problems.push(`${path}: duplicate ids: ${r.dupIds.join(', ')}`);
     }
     if (w === 390 || w === 1440) {
       const name = (path === '/' ? 'home' : path.replace(/^\/|\/$/g, '').replace(/\//g, '_')) + `_${w}.png`;

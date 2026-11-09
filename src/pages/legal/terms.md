@@ -2,23 +2,23 @@
 layout: ../../layouts/Legal.astro
 title: Trip terms
 description: The terms that apply to every private trip with Three Tickets to Adventure LLC.
-updated: October 2026
+updated: November 2026
 draft: true
 ---
 
-These terms apply to every trip booked with Three Tickets to Adventure LLC ("we", "us"), an Arizona limited liability company based in Flagstaff. By confirming a booking you agree to them, to the [cancellation and weather policy](/legal/cancellation/) and, before your trip, to the [release and assumption of risk](/legal/release/).
+These terms apply to every trip or ride booked with Three Tickets to Adventure LLC ("we", "us"), an Arizona limited liability company based in Flagstaff. By confirming a booking you agree to them, to the [cancellation and weather policy](/legal/cancellation/) and, before your trip, to the [release and assumption of risk](/legal/release/).
 
 ## Booking and price
 
-- A request is not a booking. A booking exists once we confirm it in writing and payment is received.
-- Prices are per vehicle for the number of guests stated on the trip page and include Arizona transaction privilege tax.
-- Costs listed on a trip page as "paid at cost" (for example park entry, tasting fees or admission tickets) are passed on without markup and are not included in the trip price.
+- A text, email or message from our trip planner is a request, not a booking. A booking exists once we confirm it in writing and payment is received.
+- Prices are quoted per vehicle for your group, agreed in writing before you pay, and include Arizona transaction privilege tax.
+- Costs we tell you are "paid at cost" (for example park entry, guided tours, tasting fees or admission tickets) are passed on without markup and are not included in the trip price.
 - Payment is taken by our payment provider. We never see or store full card numbers.
 
 ## Who rides
 
 - The person who books is responsible for everyone in their group following these terms.
-- The number of guests may not exceed the number confirmed, and never more than 6.
+- The number of passengers may not exceed the number confirmed, and never more than 6.
 - Children who need a car seat or booster seat under Arizona law must have one; tell us when you book.
 - Everyone wears a seat belt whenever the car is moving.
 
@@ -32,6 +32,7 @@ These terms apply to every trip booked with Three Tickets to Adventure LLC ("we"
 ## Itineraries and changes
 
 - Itineraries are a plan, not a guarantee. We may change the order of stops, shorten time at a stop or substitute a stop because of weather, traffic, closures, crowding or safety, without refund where the trip still runs substantially as described.
+- Trips that cross a state line (for example to Las Vegas or Monument Valley) run only once we hold federal operating authority.
 - Third-party venues (wineries, observatories, parks, restaurants, guided tours) set their own hours, rules and prices and are responsible for their own services.
 
 ## Pickup and waiting

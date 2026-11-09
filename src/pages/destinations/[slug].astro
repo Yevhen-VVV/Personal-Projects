@@ -1,0 +1,221 @@
+---
+import { render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import Landscape from '../../components/Landscape.astro';
+import DestinationCard from '../../components/DestinationCard.astro';
+import Icon from '../../components/Icon.astro';
+import { site } from '../../config';
+import {
+  getDestinations, destinationHref, seasonLabel, priceLabel, rideTypeLabel, statusLabel, type Destination,
+} from '../../lib/destinations';
+import { smsHref, mailtoHref, textAbout, askWhenOpen } from '../../lib/contact';
+
+export async function getStaticPaths() {
+  const all = await getDestinations();
+  return all.map((d) => ({ params: { slug: d.id }, props: { d, all } }));
+}
+const { d, all } = Astro.props as { d: Destination; all: Destination[] };
+const { Content } = await render(d);
+const x = d.data;
+
+const message = d.open ? textAbout(x.name, x.askFor) : askWhenOpen(x.name);
+const textLink = smsHref(message);
+const mailLink = mailtoHref(d.open ? `Trip to ${x.name}` : `${x.name}: tell me when it opens`, message);
+const planLink = `/plan/?to=${d.id}`;
+const someOpen = d.options.some((o) => o.open) && d.options.some((o) => !o.open);
+
+const others = all
+  .filter((o) => o.id !== d.id)
+  .sort((a, b) => Number(b.open) - Number(a.open) || Number(b.data.featured) - Number(a.data.featured) || a.data.order - b.data.order)
+  .slice(0, 3);
+
+const ld: Record<string, unknown>[] = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'TouristTrip',
+    name: x.title,
+    description: x.description,
+    touristType: 'Private group',
+    provider: { '@type': 'LocalBusiness', name: site.name, url: site.url },
+  },
+];
+if (x.faqs.length) {
+  ld.push({
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: x.faqs.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+  });
+}
+---
+<Base title={x.title} description={x.description} jsonLd={ld}>
+  <section class="d-hero">
+    <div class="wrap">
+      <nav class="crumbs small" aria-label="Breadcrumb">
+        <a href="/">Home</a><span aria-hidden="true"> / </span><a href="/destinations/">Destinations</a>
+      </nav>
+    </div>
+    <div class="wrap d-grid">
+      <div>
+        <p class={`pill ${d.open ? 'pill-open' : 'pill-soon'}`}>{statusLabel(d)}</p>
+        <h1>{x.title}</h1>
+        <p class="lede">{x.summary}</p>
+        <dl class="facts">
+          <div><dt>From {site.base.city}</dt><dd>{x.miles} miles</dd></div>
+          <div><dt>Drive</dt><dd>{x.drive}</dd></div>
+          <div><dt>Trip length</dt><dd>{x.tripLength}</dd></div>
+          <div><dt>Season</dt><dd>{seasonLabel(x.months)}</dd></div>
+        </dl>
+        <ul class="rides" aria-label="Ways to ride">
+          {x.rideTypes.map((r) => <li>{rideTypeLabel[r]}</li>)}
+        </ul>
+        <div class="btn-row hero-cta" data-primary-cta>
+          {d.open ? (
+            <>
+              <a class="btn btn-text" href={textLink}><Icon name="text" />Text {site.driver.name} about this trip</a>
+              <a class="btn btn-quiet" href={planLink}>Plan this trip</a>
+            </>
+          ) : (
+            <a class="btn btn-text" href={textLink}><Icon name="bell" />Tell me when it opens</a>
+          )}
+        </div>
+      </div>
+      <div class="d-art card"><Landscape variant={x.art} id={`hero-${d.id}`} /></div>
+    </div>
+  </section>
+
+  {(!d.open || someOpen) && (
+    <div class="wrap">
+      <p class="notice launch"><strong>{d.open ? 'Partly open.' : 'Coming soon.'}</strong> {x.launchNote}</p>
+    </div>
+  )}
+
+  <section class="d-body">
+    <div class="wrap layout">
+      <div class="main">
+        <div class="prose intro"><Content /></div>
+
+        <h2>Ways to go</h2>
+        <ul class="options">
+          {d.options.map((o) => (
+            <li class={o.open ? 'o-open' : 'o-soon'}>
+              <div>
+                <h3>{o.name}</h3>
+                <p class="muted">{o.note}</p>
+              </div>
+              <span class={`pill ${o.open ? 'pill-open' : 'pill-soon'}`}>{o.open ? 'Available' : 'Coming soon'}</span>
+            </li>
+          ))}
+        </ul>
+
+        <h2>Highlights</h2>
+        <ul class="highlights">
+          {x.highlights.map((h) => (
+            <li><h3>{h.name}</h3><p class="muted">{h.note}</p></li>
+          ))}
+        </ul>
+
+        <h2>Good to know</h2>
+        <ul class="ticks dots good">
+          {x.goodToKnow.map((g) => <li>{g}</li>)}
+          <li>{x.seasonNote}</li>
+        </ul>
+
+        {x.faqs.length > 0 && (
+          <>
+            <h2>Questions</h2>
+            <div class="faqs">
+              {x.faqs.map((f) => <details class="faq"><summary>{f.q}</summary><p>{f.a}</p></details>)}
+            </div>
+          </>
+        )}
+      </div>
+
+      <aside class="side" aria-label="Plan this trip">
+        <div class="card plan-card">
+          <p class="price">{d.open ? priceLabel(d) : 'Coming soon'}</p>
+          <p class="small muted">One price for the whole car, agreed in writing before you pay. Arizona tax included.</p>
+          <ul class="side-facts">
+            <li><Icon name="users" />Up to {site.trips.maxPassengers} passengers, your group only</li>
+            <li><Icon name="calendar" />Book at least {site.trips.minNoticeHours} hours ahead</li>
+            <li><Icon name="pin" />Pickup: {site.trips.pickupArea}</li>
+          </ul>
+          {d.open ? (
+            <div class="side-cta">
+              <a class="btn btn-text" href={textLink}><Icon name="text" />Text {site.driver.name}</a>
+              <a class="btn btn-quiet" href={planLink}>Plan this trip</a>
+              <a class="mail" href={mailLink}><Icon name="mail" size={18} />Or email {site.contact.email}</a>
+            </div>
+          ) : (
+            <div class="side-cta">
+              <p class="small soon-note">Not bookable yet. Text {site.driver.name} and he will tell you as soon as it opens.</p>
+              <a class="btn btn-text" href={textLink}><Icon name="bell" />Tell me when it opens</a>
+              <a class="mail" href={mailLink}><Icon name="mail" size={18} />Or email {site.contact.email}</a>
+            </div>
+          )}
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="wrap">
+      <h2>More destinations</h2>
+      <div class="grid grid-3 more">
+        {others.map((o) => <DestinationCard d={o} />)}
+      </div>
+      <p class="all"><a href="/destinations/">All destinations<Icon name="arrow" size={18} /></a></p>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .d-hero { padding-bottom: 36px; }
+  .d-grid { display: grid; gap: 32px; align-items: center; }
+  @media (min-width: 960px) { .d-grid { grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); gap: 48px; } }
+  .crumbs { margin-bottom: 20px; }
+  .crumbs a { color: var(--ink-muted); }
+  .crumbs span { color: var(--ink-muted); }
+  .d-hero .pill { margin: 0 0 14px; }
+  h1 { font-size: clamp(1.8rem, 4.4vw, 2.8rem); margin-bottom: 14px; }
+  .d-hero .lede { margin-bottom: 22px; }
+  .d-hero .facts { grid-template-columns: repeat(2, 1fr); }
+  .rides { list-style: none; padding: 0; margin: 16px 0 0; display: flex; flex-wrap: wrap; gap: 8px; }
+  .rides li { font-size: .84rem; font-weight: 600; color: var(--teal-ink); background: var(--white); border: 1px solid #bfe3e8; border-radius: 999px; padding: 4px 12px; }
+  .hero-cta { margin-top: 24px; }
+  .d-art { aspect-ratio: 4 / 3; }
+  @media (max-width: 959px) { .d-art { aspect-ratio: 16 / 9; order: -1; } }
+  .launch { margin: 0; }
+
+  .d-body { padding-top: 40px; }
+  .layout { display: grid; gap: 36px; }
+  @media (min-width: 960px) { .layout { grid-template-columns: minmax(0, 1fr) 340px; gap: 56px; align-items: start; } }
+  .main h2 { font-size: 1.3rem; margin: 40px 0 16px; }
+  .intro { font-size: 1.05rem; }
+  .options { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
+  .options li { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 16px 18px; }
+  .options li.o-soon { background: transparent; border-style: dashed; }
+  .options h3 { font-size: 1.02rem; margin-bottom: 4px; }
+  .options p { margin: 0; font-size: .95rem; }
+  @media (max-width: 520px) { .options li { flex-direction: column-reverse; gap: 8px; } }
+  .highlights { list-style: none; padding: 0; margin: 0; display: grid; gap: 14px; }
+  @media (min-width: 640px) { .highlights { grid-template-columns: 1fr 1fr; } }
+  .highlights li { border-left: 4px solid var(--teal); padding: 2px 0 2px 14px; }
+  .highlights h3 { font-size: 1rem; margin-bottom: 2px; }
+  .highlights p { margin: 0; font-size: .95rem; }
+  .good li { font-size: 1rem; }
+
+  @media (min-width: 960px) { .side { position: sticky; top: 100px; } }
+  .plan-card { padding: 24px; }
+  .price { margin: 0 0 4px; font-size: 1.5rem; font-weight: 800; color: var(--navy); }
+  .side-facts { list-style: none; padding: 0; margin: 18px 0 20px; display: grid; gap: 10px; font-size: .95rem; }
+  .side-facts li { display: grid; grid-template-columns: 22px 1fr; gap: 10px; align-items: start; }
+  .side-facts :global(svg) { color: var(--teal-deep); margin-top: 2px; }
+  .side-cta { display: grid; gap: 10px; }
+  .side-cta .btn { width: 100%; }
+  .soon-note { margin: 0 0 4px; color: var(--ink-muted); }
+  .mail { display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-size: .9rem; font-weight: 600; padding: 6px 0; overflow-wrap: anywhere; }
+
+  .more { margin-top: 24px; }
+  .all { margin: 22px 0 0; }
+  .all a { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; }
+</style>
