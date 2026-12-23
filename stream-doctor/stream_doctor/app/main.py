@@ -12,6 +12,9 @@ from PySide6.QtCore import QTimer
 from PySide6.QtGui import QActionGroup
 from PySide6.QtWidgets import QApplication, QMenu, QMessageBox, QSystemTrayIcon
 
+from stream_doctor.app import fps_permission
+from stream_doctor.app.health_panel import HealthPanel
+from stream_doctor.app.limits_dialog import LimitsDialog
 from stream_doctor.app.look import STATE_COLOUR, pulse_icon
 from stream_doctor.app.mini_window import MiniWindow
 from stream_doctor.core import wording
@@ -25,27 +28,34 @@ FRAME_RATES = {"Not set": None, "30 fps": 30, "60 fps": 60}
 ERROR_ALREADY_EXISTS = 183
 
 
-def real_reader():
-    from stream_doctor.sources.nvidia import NvidiaReader  # not needed, or possible, with fake data
+def real_reader(settings):
+    from stream_doctor.sources.permission import allowed  # not needed, or possible, with fake data
+    from stream_doctor.sources.real import RealReader
 
-    return NvidiaReader()
+    return RealReader(settings, fps_allowed=allowed())
 
 
 class StreamDoctor:
     def __init__(self, settings_file, fake=None):
         self.settings_file = settings_file
         self.settings = Settings.load(settings_file)
-        self.sampler = Sampler(FakeReader(fake) if fake else real_reader(), self._watcher())
+        reader = FakeReader(fake) if fake else real_reader(self.settings)
+        self.sampler = Sampler(reader, self._watcher(), self.settings.limits)
         self._shown = self._icon_state = object()  # nothing yet
 
         self.menu = QMenu()
         self.window = MiniWindow(self.menu)
+        self.panel = HealthPanel()
+        self.limits = LimitsDialog()
         self.tray = QSystemTrayIcon()
         self.icons = {state: pulse_icon(colour) for state, colour in STATE_COLOUR.items()}
         self._fill_menu(fake)
         self.tray.setContextMenu(self.menu)
         self.tray.activated.connect(self._tray_clicked)
         self.window.moved.connect(self._remember_place)
+        self.panel.limits_wanted.connect(self._open_limits)
+        self.panel.fps_wanted.connect(self._allow_fps)
+        self.limits.accepted.connect(self._save_limits)
 
         self.timer = QTimer(interval=250)
         self.timer.timeout.connect(self.refresh)
@@ -61,7 +71,6 @@ class StreamDoctor:
     def stop(self):
         self.timer.stop()
         self.sampler.stop()
-        self.sampler.reader.close()
         self.tray.hide()
 
     def refresh(self):
@@ -70,6 +79,7 @@ class StreamDoctor:
             return
         self._shown = snapshot
         self.window.show_snapshot(snapshot)
+        self.panel.show_snapshot(snapshot)
         self.tray.setToolTip(wording.tooltip(snapshot))
         state = wording.state(snapshot)
         if state != self._icon_state:
@@ -80,15 +90,19 @@ class StreamDoctor:
         return DropWatcher(self.settings.target_height, self.settings.target_fps)
 
     def _fill_menu(self, fake):
+        self.menu.addAction("Open the health panel", lambda: _bring_up(self.panel))
         self.menu.addAction("Show or hide the mini window", self._toggle_window)
         self.menu.addSeparator()
         self._choices("Resolution picked in Discord", HEIGHTS, self.settings.target_height, self._set_height)
         self._choices("Fps picked in Discord", FRAME_RATES, self.settings.target_fps, self._set_fps)
         self.menu.addAction("Compare with this quality from now on", self._start_over)
+        self.menu.addAction("Limits…", self._open_limits)
         self.menu.addSeparator()
         scenarios = {"Off (real data)": None} | {name: name for name in SCENARIOS}
         self._choices("Fake data", scenarios, fake, self._use_fake)
         self.menu.addSeparator()
+        self.undo_fps = self.menu.addAction("Take back the game fps permission", self._take_back_fps)
+        self.undo_fps.setVisible(self.settings.fps_permission_added)
         self.menu.addAction("Quit", QApplication.quit)
 
     def _choices(self, title, options, current, choose):
@@ -118,8 +132,29 @@ class StreamDoctor:
         self.sampler.watcher = self._watcher()
 
     def _use_fake(self, name):
-        self.sampler.reader = FakeReader(name) if name else real_reader()
+        self.sampler.reader = FakeReader(name) if name else real_reader(self.settings)
         self._start_over()
+
+    def _open_limits(self):
+        self.limits.load(self.settings)
+        _bring_up(self.limits)
+
+    def _save_limits(self):
+        self.limits.store(self.settings)
+        self.sampler.limits = self.settings.limits
+        self.settings.save(self.settings_file)
+
+    def _allow_fps(self):
+        fps_permission.give(self.panel, self._note_fps_permission)
+
+    def _take_back_fps(self):
+        _bring_up(self.panel)  # Windows puts its question in front only if the app has a window there
+        fps_permission.take_back(self.panel, self._note_fps_permission)
+
+    def _note_fps_permission(self, added):
+        self.settings.fps_permission_added = added
+        self.settings.save(self.settings_file)
+        self.undo_fps.setVisible(added)
 
     def _remember_place(self, place):
         self.settings.window_x, self.settings.window_y = place.x(), place.y()
@@ -131,6 +166,12 @@ class StreamDoctor:
 
     def _toggle_window(self):
         self.window.setVisible(not self.window.isVisible())
+
+
+def _bring_up(window):
+    window.showNormal()  # also if it was minimised
+    window.raise_()
+    window.activateWindow()
 
 
 def log_crashes(path):
@@ -162,7 +203,8 @@ def main(arguments=None):
 
     app = QApplication(sys.argv[:1])
     app.setApplicationName("Stream Doctor")
-    app.setQuitOnLastWindowClosed(False)  # hiding the mini window leaves the tray icon
+    app.setQuitOnLastWindowClosed(False)  # closing the windows leaves the tray icon
+    app.setWindowIcon(pulse_icon(STATE_COLOUR[wording.OK]))
     folder = data_folder()
     folder.mkdir(parents=True, exist_ok=True)
     log_crashes(folder / "crash.log")

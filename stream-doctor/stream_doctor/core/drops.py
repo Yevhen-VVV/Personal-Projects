@@ -29,6 +29,10 @@ class DropWatcher:
         self._best_size = self._best_codec = None  # the session that held it
         self._best_fps = 0
 
+    @property
+    def wanted_fps(self):
+        return self.target_fps or self._best_fps
+
     def update(self, stream):
         """Take one reading. Returns {"resolution": "was 2560×1440", ...}, empty if all is well."""
         if stream is None:
@@ -59,9 +63,8 @@ class DropWatcher:
 
     def _fps(self):
         self._best_fps = max(self._best_fps, min(s.fps for s in self._recent))
-        wanted = self.target_fps or self._best_fps
-        if all(s.fps < wanted * FPS_LIMIT for s in self._recent):
-            return f"target {wanted}" if self.target_fps else f"was {wanted}"
+        if all(s.fps < self.wanted_fps * FPS_LIMIT for s in self._recent):
+            return f"target {self.target_fps}" if self.target_fps else f"was {self._best_fps}"
         return ""
 
     def _codec(self):

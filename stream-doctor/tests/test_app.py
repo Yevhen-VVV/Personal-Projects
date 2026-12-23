@@ -8,16 +8,46 @@ from pathlib import Path
 from unittest import mock
 
 from PySide6.QtCore import QEvent, QObject, QPoint, Qt
+from PySide6.QtGui import QFont, QFontDatabase
 from PySide6.QtWidgets import QApplication, QSystemTrayIcon, QWidget
 
 from stream_doctor.app import main as app_main
 from stream_doctor.app.main import StreamDoctor
-from stream_doctor.core.sampler import Snapshot
+from stream_doctor.core.drops import DropWatcher
+from stream_doctor.core.sampler import Sampler, Snapshot
 from stream_doctor.core.settings import Settings, data_folder
-from stream_doctor.sources.fake import ALL, SCENARIOS
+from stream_doctor.sources.fake import ALL, GOOD, OVERLAY, SCENARIOS, discord, scene
 
 app = QApplication.instance() or QApplication([])
 app.setQuitOnLastWindowClosed(False)
+if sys.platform == "win32":  # the real app gets this font from Windows, but without a screen Qt finds none
+    for file in ("segoeui.ttf", "seguisb.ttf"):
+        QFontDatabase.addApplicationFont(f"{os.environ['WINDIR']}\\Fonts\\{file}")
+    app.setFont(QFont("Segoe UI", 9))
+
+
+def colour(label):
+    return label.palette().windowText().color().name()
+
+
+def longest_sentences():
+    """Every diagnosis there is, with wide numbers."""
+    wide = {"gpu": 100, "encoder": 100, "vram": 24.0, "vram_total": 24.0, "cpu": 100, "upload": 1000.0, "upload_speed": 1000}
+    slow, small = discord(fps=20, latency_ms=100), discord("Unknown", (1280, 720), 20)
+    reds = [{"vram": wide["vram"], "vram_total": wide["vram_total"]}, {"upload": wide["upload"], "upload_speed": 1000}]
+    reds += [{item: wide[item]} for item in ("gpu", "encoder", "cpu")] + [{"game_fps": 20}, {"game_fps": 20, "gpu": 100}]
+    now = [scene(GOOD, **red) for red in reds] + [scene(GOOD, OVERLAY, encoder=100)]
+    now += [scene(slow, **red) for red in reds] + [scene(slow, OVERLAY, encoder=100), scene(slow), scene(small)]
+    now += [scene(small, upload_speed=None), scene(discord("H.264"))]
+    sentences = set()
+    for reading in now:
+        for end in ([], [scene(*reading.sessions)] * 3):  # also once the cause is over: "was"
+            readings = [scene(GOOD)] * 5 + [reading] * 5 + end
+            sampler = Sampler(mock.Mock(read=mock.Mock(side_effect=readings)), DropWatcher())
+            for _ in readings:
+                sampler.tick()
+            sentences.add(sampler.current().diagnosis)
+    return sentences
 
 
 class AppTest(unittest.TestCase):
@@ -27,7 +57,8 @@ class AppTest(unittest.TestCase):
 
     def open(self, fake="Steady stream"):
         self.doctor = StreamDoctor(self.file, fake)
-        self.addCleanup(self.doctor.window.close)
+        for window in (self.doctor.window, self.doctor.panel, self.doctor.limits):
+            self.addCleanup(window.close)
         return self.doctor
 
     def seconds(self, count):
@@ -37,12 +68,8 @@ class AppTest(unittest.TestCase):
         self.doctor.refresh()
         app.processEvents()
 
-    def shown(self):
-        window = self.doctor.window
-        return {item: label.text() for item, label in window.values.items()} | {"headline": window.headline.text()}
-
     def flagged(self):
-        return [item for item, label in self.doctor.window.values.items() if label.property("dropped")]
+        return [item for item, label in self.doctor.window.view.values.items() if label.property("dropped")]
 
     def choose(self, *names):
         """Click through the menu."""
@@ -55,59 +82,64 @@ class AppTest(unittest.TestCase):
 
 class MiniWindow(AppTest):
     def test_shows_the_four_numbers(self):
-        self.open().window.show()
+        view = self.open().window.view
         self.seconds(1)
-        self.assertEqual(
-            self.shown(),
-            {
-                "codec": "AV1",
-                "resolution": "2560×1440",
-                "fps": "60",
-                "latency": "3.2 ms",
-                "headline": "Stream is steady",
-            },
-        )
+        self.assertEqual([label.text() for label in view.values.values()], ["AV1", "2560×1440", "60", "3.2 ms"])
+        self.assertEqual(view.headline.text(), "Stream is steady")
+        self.assertEqual(view.diagnosis.text(), "Nothing is holding the stream back.")
         self.assertEqual(self.flagged(), [])
 
     def test_flags_a_drop_in_colour_and_words_and_clears_it(self):
-        window = self.open("Resolution drops").window
+        window = self.open("Upload is full").window
         window.show()
+        view = window.view
         self.seconds(12)
         self.assertEqual(self.flagged(), ["resolution"])
-        self.assertEqual(window.notes["resolution"].text(), "was 2560×1440")
-        self.assertEqual(window.headline.text(), "Resolution dropped")
-        self.assertEqual(window.values["resolution"].palette().windowText().color().name(), "#ff9f43")
-        self.assertEqual(window.values["fps"].palette().windowText().color().name(), "#e6edf3")
+        self.assertEqual(view.notes["resolution"].text(), "was 2560×1440")
+        self.assertEqual(view.headline.text(), "Resolution dropped")
+        self.assertEqual(colour(view.values["resolution"]), "#ff9f43")
+        self.assertEqual(colour(view.values["fps"]), "#e6edf3")
         self.seconds(5)
         self.assertEqual(self.flagged(), [])
-        self.assertEqual(window.notes["resolution"].text(), "")
+        self.assertEqual(view.notes["resolution"].text(), "")
+
+    def test_every_diagnosis_fits_its_two_lines(self):
+        """With the widest numbers, in the font the app really has: Segoe UI on Windows."""
+        window = self.open().window
+        window.show()
+        diagnosis = window.view.diagnosis
+        for sentence in longest_sentences():
+            diagnosis.setText(sentence)
+            self.assertLessEqual(diagnosis.heightForWidth(diagnosis.width()), diagnosis.height(), sentence)
 
     def test_message_replaces_the_numbers_without_a_stream(self):
         window = self.open("Stream stops").window
         window.show()
         self.seconds(9)
-        self.assertTrue(window.message.isVisible())
-        self.assertFalse(window.values["codec"].isVisible())
-        self.assertIn("isn't using the NVIDIA encoder", window.message.text())
+        self.assertTrue(window.view.message.isVisible())
+        self.assertFalse(window.view.values["codec"].isVisible())
+        self.assertIn("isn't using the NVIDIA encoder", window.view.message.text())
 
     def test_fake_data_is_always_labelled(self):
-        window = self.open().window
-        window.show()
+        doctor = self.open()
         for name in SCENARIOS:
             self.choose("Fake data", name)
             for _ in range(20):
                 self.seconds(1)
-                self.assertTrue(window.fake.isVisible(), name)
+                for window in (doctor.window, doctor.panel):
+                    self.assertFalse(window.view.fake.isHidden(), name)
 
-    def test_size_never_changes(self):
-        window = self.open(ALL).window
-        window.show_snapshot(Snapshot(0, error="Starts with a message, before any numbers"))
-        window.show()
+    def test_sizes_never_change(self):
+        doctor = self.open(ALL)
+        windows = doctor.window, doctor.panel
+        for window in windows:
+            window.show_snapshot(Snapshot(0, error="Starts with a message, before any numbers"))
+            window.show()
         app.processEvents()
-        sizes = {(window.width(), window.height())}
-        for _ in range(100):
+        sizes = {tuple(window.size().toTuple() for window in windows)}
+        for _ in range(sum(seconds for seconds, _ in SCENARIOS[ALL])):
             self.seconds(1)
-            sizes.add((window.width(), window.height()))
+            sizes.add(tuple(window.size().toTuple() for window in windows))
         self.assertEqual(len(sizes), 1, sizes)
 
     def test_nothing_else_flashes_up_at_the_start(self):
@@ -141,7 +173,7 @@ class Menu(AppTest):
         self.choose("Resolution picked in Discord", "2160p (4K)")
         self.seconds(3)
         self.assertEqual(self.flagged(), ["resolution"])
-        self.assertEqual(self.doctor.window.notes["resolution"].text(), "target 2160p")
+        self.assertEqual(self.doctor.window.view.notes["resolution"].text(), "target 2160p")
         self.assertEqual(Settings.load(self.file).target_height, 2160)
         self.choose("Resolution picked in Discord", "Not set")
         self.choose("Fps picked in Discord", "60 fps")
@@ -154,7 +186,7 @@ class Menu(AppTest):
         self.assertEqual([a.text() for a in submenu.actions() if a.isChecked()], ["1440p"])
 
     def test_current_quality_can_become_the_new_normal(self):
-        self.open("Resolution drops")
+        self.open("Upload is full")
         self.seconds(12)
         self.assertEqual(self.flagged(), ["resolution"])
         self.choose("Compare with this quality from now on")
@@ -164,9 +196,10 @@ class Menu(AppTest):
     def test_fake_data_can_be_switched_off(self):
         self.open()
         real = mock.Mock(name="real reader")
-        with mock.patch.object(app_main, "real_reader", return_value=real):
+        with mock.patch.object(app_main, "real_reader", return_value=real) as wanted:
             self.choose("Fake data", "Off (real data)")
         self.assertIs(self.doctor.sampler.reader, real)
+        wanted.assert_called_once_with(self.doctor.settings)
 
     def test_mini_window_can_be_hidden_and_brought_back_from_the_tray(self):
         window = self.open().window
