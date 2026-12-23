@@ -3,7 +3,8 @@
 A Windows tray app that runs beside Discord and helps you stream at the best
 quality the PC and connection allow. Working name.
 
-**Status:** waiting for approval. Only `probe/encoder_probe.py` exists.
+**Status:** plan approved. Milestone 1 is built and waiting for its test on the
+streaming PC. [README.md](README.md) says how to run it.
 
 ## Hard rules, and how the code keeps them
 
@@ -15,6 +16,8 @@ quality the PC and connection allow. Working name.
   `cmdline()`, `environ()`, `cwd()` and `memory_maps()` open the other process
   with memory-read access on Windows. `process_iter()` opens every process,
   Discord included. `open_files()` and `net_connections()` look into it too.
+- Qt's `QLockFile` isn't used to stop a second copy of the app. After a crash it
+  opens whatever process now has the old process id. A named mutex doesn't.
 - Upload is the whole PC's network counter, never one app's traffic.
 - PresentMon is given the game's process id, so it never tracks Discord. When
   Discord is the window in front, no fps is measured. PresentMon's keyboard and
@@ -108,6 +111,7 @@ Work stops after each one for a hands-on test.
 
 ## Still unknown
 
-Whether NVML lists Discord's session on this card and calls it AV1. The probe
-answers that. If it doesn't, Windows' own GPU counters can still show how hard
-Discord is using the encoder, but not the codec, resolution or fps.
+Whether NVML lists Discord's session on this card and calls it AV1. The first
+live run of milestone 1 answers that, and so does the probe. If it doesn't,
+Windows' own GPU counters can still show how hard Discord is using the encoder,
+but not the codec, resolution or fps.
