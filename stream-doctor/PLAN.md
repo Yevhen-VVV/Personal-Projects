@@ -3,7 +3,7 @@
 A Windows tray app that runs beside Discord and helps you stream at the best
 quality the PC and connection allow. Working name.
 
-**Status:** plan approved. Milestones 1 and 2 are built and waiting for their
+**Status:** plan approved. Milestones 1 to 3 are built and waiting for their
 test on the streaming PC. [README.md](README.md) says how to run the app.
 
 ## Hard rules, and how the code keeps them
@@ -15,6 +15,10 @@ test on the streaming PC. [README.md](README.md) says how to run the app.
 - psutil isn't used. On Windows it opens every process it lists, Discord
   included. Windows' own list gives the names without that. A test scans the
   source for psutil and for Windows calls that open or change another process.
+- The one exception to that test is stream mode. It opens the programs on its
+  list, and those it offers under **Add**, with the smallest right that shows
+  their path and start time. Discord and its updater are refused by name before
+  that, and tests check it.
 - Qt's `QLockFile` isn't used to stop a second copy of the app. After a crash it
   opens whatever process now has the old process id. A named mutex doesn't.
 - Upload is the whole PC's network counter, never one app's traffic.
@@ -23,14 +27,14 @@ test on the streaming PC. [README.md](README.md) says how to run the app.
   off.
 - When Discord is the window in front, the app asks Windows whose window it is
   and nothing else. Discord never counts as the game.
-- The list of apps to close refuses Discord.
 
-**Ask before every change to Windows, and undo it with one click.** Each
-original setting is written to an undo file before it is changed. It is
-restored on exit, at sign-out, or at the next start after a crash.
+**Ask before every change to Windows, and undo it with one click.** Stream mode
+shows its changes and waits for **Turn on**. It writes each one to an undo file
+before it makes it, and undoes them on exit, at sign-out, or at the next start
+after a crash. If you have changed a setting yourself since, it stays that way.
 
-The one change so far is the permission for game fps. It has to outlive the app,
-so it stays until you pick **Take back the game fps permission** in the menu.
+The permission for game fps works differently. It has to outlive the app, so it
+stays until you pick **Take back the game fps permission** in the menu.
 
 ## Architecture
 
@@ -90,14 +94,23 @@ library.
   quality to the bandwidth it estimates, and picks a codec that everyone
   watching can play. Source: [Discord's blog][dc].
 - **Game Mode.** Microsoft documents the switch as `AutoGameModeEnabled` under
-  `HKCU\Software\Microsoft\GameBar`. Source: [Windows settings reference][gm].
+  `HKCU\Software\Microsoft\GameBar`, but not what a missing value means. If it
+  is missing, the app removes its own again afterwards. Source: [Windows
+  settings reference][gm].
 - **Power plan.** Changing the active plan needs no admin rights by default.
   Modern Standby devices only offer Balanced, so the app checks that High
   performance exists first. Source: [power policy settings][pwr].
 - **Steam and OneDrive.** Steam has no documented command to pause downloads.
-  Freezing a process could hang a game that is talking to it, so apps are
-  closed and reopened (`steam.exe -shutdown`, `OneDrive.exe /shutdown`). Steam
-  is left alone while one of its games is running.
+  Freezing a process could hang a game that is talking to it, so programs are
+  closed and reopened. `steam.exe -shutdown` is on [Valve's wiki][st].
+  `OneDrive.exe /shutdown` is only known from [Microsoft's forum][od], so the
+  app checks that the program is really gone.
+- **Other programs.** Windows' Restart Manager asks them to close, the way
+  installers do before an update. The app never uses its force option. Source:
+  [Microsoft][rm].
+- **Closing the PowerShell window.** Windows gives the app 5 seconds, which is
+  plenty for the settings. If a program is still closing by then, the next start
+  finishes the job. Source: [Microsoft][con].
 
 [pm]: https://github.com/GameTechDev/PresentMon#user-access-denied
 [etw]: https://github.com/MicrosoftDocs/sdk-api/blob/docs/sdk-api-src/content/evntrace/nf-evntrace-starttracew.md
@@ -106,6 +119,10 @@ library.
 [dc]: https://discord.com/blog/how-it-all-goes-live-an-overview-of-discords-streaming-technology
 [gm]: https://github.com/MicrosoftDocs/windows-dev-docs/blob/docs/hub/apps/develop/settings/settings-windows-11.md
 [pwr]: https://github.com/MicrosoftDocs/win32/blob/docs/desktop-src/Power/power-policy-settings.md
+[st]: https://developer.valvesoftware.com/wiki/Command_line_options_(Steam)
+[od]: https://learn.microsoft.com/en-us/answers/questions/5152319/how-to-stop-onedrive-syncing-via-the-command-line
+[rm]: https://github.com/MicrosoftDocs/sdk-api/blob/docs/sdk-api-src/content/restartmanager/nf-restartmanager-rmshutdown.md
+[con]: https://github.com/MicrosoftDocs/Console-Docs/blob/main/docs/handlerroutine.md
 
 ## How each feature is tested
 
@@ -125,7 +142,8 @@ library.
 2. Health panel, game fps and the diagnosis sentence.
 3. Stream mode with restore.
 4. Preflight, session log and chart.
-5. Packaging.
+5. Packaging. Programs that stream mode reopens mustn't inherit the package's
+   own folders.
 
 Work stops after each one for a hands-on test.
 
@@ -137,3 +155,6 @@ Work stops after each one for a hands-on test.
   the codec, resolution or fps.
 - **Whether the default limits fit.** They are sensible starting points, not
   measurements from this PC.
+- **Whether the real OneDrive and Steam close and come back as they should.** So
+  far, stream mode has only met stand-ins for them, for the power plans and for
+  the Restart Manager.

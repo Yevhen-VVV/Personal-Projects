@@ -26,6 +26,7 @@ QFrame#line {{ background: #3a4048; border: none; }}
 #card QPushButton {{ padding: 4px 12px; }}
 #card QPushButton:hover {{ background: #3a414b; }}
 #card QPushButton:focus {{ border-color: #6cb6ff; }}
+#card QPushButton:disabled {{ color: #6e7681; border-color: #3a4048; }}
 """
 STYLE += "".join(f'#card QLabel#dot[state="{state}"] {{ color: {colour}; }}\n' for state, colour in STATE_COLOUR.items())
 STYLE += "".join(f'#card QLabel[level="{level.name}"] {{ color: {colour}; }}\n' for level, colour in LEVEL_COLOUR.items())

@@ -2,6 +2,7 @@
 
 from stream_doctor.core.drops import size_text
 from stream_doctor.core.limits import Level
+from stream_doctor.core.stream_mode import BUSY, ON
 
 OK, DROP, NO_DATA = "ok", "drop", "no data"
 ITEM_NAMES = {
@@ -51,10 +52,11 @@ def values(stream):
     }
 
 
-def tooltip(snapshot):
+def tooltip(snapshot, stream_mode):
     text = f"Stream Doctor\n{headline(snapshot)}"
     if snapshot and snapshot.stream:
         text += "\n{codec} {resolution}, {fps} fps, {latency}".format(**values(snapshot.stream))
+    text += "\nStream mode is on" if stream_mode.state == ON else ""
     return text + ("\nFAKE DATA" if snapshot and snapshot.fake else "")
 
 
@@ -92,3 +94,26 @@ def health_notes(snapshot):
     elif health.upload is not None:
         notes["upload"] = "enter your speed under Limits"
     return notes
+
+
+def stream_mode_switch(status):
+    """The text of the button and the menu entry."""
+    return "Turn off stream mode" if status.state == ON else "Stream mode…"
+
+
+def stream_mode_row(status):
+    """(word, level, note) for the health panel."""
+    word = "wait" if status.state == BUSY else status.state
+    level = Level.YELLOW if status.problems else Level.GREEN if status.state == ON else Level.NO_DATA
+    return word, level, "; ".join(filter(None, (*status.problems, ", ".join(status.details))))
+
+
+def stream_mode_message(status, pretend):
+    """(title, text) once it has been turned on or off."""
+    title = f"Stream mode is {status.state}{' (fake data)' if pretend else ''}"
+    lines = ["It was still on when Stream Doctor last ended."] if status.after_crash else []
+    if status.details:
+        lines.append(", ".join(status.details))
+    elif not status.problems:
+        lines.append("Nothing had to be changed." if status.state == ON else "Everything is back as it was.")
+    return title, "\n".join([*lines, *status.problems])

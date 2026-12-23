@@ -2,6 +2,7 @@
 
 import ctypes
 from ctypes import wintypes
+from typing import NamedTuple
 
 TH32CS_SNAPPROCESS = 0x2
 
@@ -23,8 +24,18 @@ class ProcessEntry(ctypes.Structure):
     ]
 
 
+class Process(NamedTuple):
+    pid: int
+    parent: int  # the pid of the process that started it
+    exe: str
+
+
 def process_names():
     """{pid: exe name}"""
+    return {process.pid: process.exe for process in processes()}
+
+
+def processes():
     kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
     kernel32.CreateToolhelp32Snapshot.restype = wintypes.HANDLE
     kernel32.CreateToolhelp32Snapshot.argtypes = [wintypes.DWORD, wintypes.DWORD]
@@ -35,13 +46,13 @@ def process_names():
     snapshot = kernel32.CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0)
     if snapshot == wintypes.HANDLE(-1).value:
         raise ctypes.WinError(ctypes.get_last_error())
-    names = {}
+    found = []
     try:
         entry = ProcessEntry(dwSize=ctypes.sizeof(ProcessEntry))
         more = kernel32.Process32FirstW(snapshot, ctypes.byref(entry))
         while more:
-            names[entry.th32ProcessID] = entry.szExeFile
+            found.append(Process(entry.th32ProcessID, entry.th32ParentProcessID, entry.szExeFile))
             more = kernel32.Process32NextW(snapshot, ctypes.byref(entry))
     finally:
         kernel32.CloseHandle(snapshot)
-    return names
+    return found

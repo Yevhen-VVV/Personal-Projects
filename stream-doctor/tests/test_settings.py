@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 
 from stream_doctor.core.limits import DEFAULT_LIMITS
-from stream_doctor.core.settings import Settings
+from stream_doctor.core.settings import DEFAULT_PROGRAMS, Settings
 
 
 class SettingsFile(unittest.TestCase):
@@ -23,6 +23,9 @@ class SettingsFile(unittest.TestCase):
             upload_speed=40,
             windowed_games=("minecraft.exe",),
             fps_permission_added=True,
+            high_performance=False,
+            game_mode=False,
+            close_programs={"steam.exe": False, "Spotify.exe": True},
         )
         saved.save(self.path)
         self.assertEqual(Settings.load(self.path), saved)
@@ -61,15 +64,23 @@ class SettingsFile(unittest.TestCase):
 
     def test_other_odd_values(self):
         odd = {"windowed_games": "game.exe", "fps_permission_added": "yes", "upload_speed": 9.5}
+        odd |= {"high_performance": "no", "game_mode": 0, "close_programs": ["steam.exe"]}
         self.path.write_text(json.dumps(odd), encoding="utf-8")
         self.assertEqual(Settings.load(self.path), Settings())
-        self.path.write_text(json.dumps({"windowed_games": ["a.exe", 5, None]}), encoding="utf-8")
-        self.assertEqual(Settings.load(self.path).windowed_games, ("a.exe",))
+        partly = {"windowed_games": ["a.exe", 5, None], "close_programs": {"a.exe": False, "b.exe": 1, "c.exe": None}}
+        self.path.write_text(json.dumps(partly), encoding="utf-8")
+        saved = Settings.load(self.path)
+        self.assertEqual((saved.windowed_games, saved.close_programs), (("a.exe",), {"a.exe": False}))
+        self.path.write_text(json.dumps({"close_programs": {}}), encoding="utf-8")
+        self.assertEqual(Settings.load(self.path).close_programs, {})  # you removed them all
 
-    def test_changing_one_set_of_limits_leaves_the_defaults_alone(self):
-        before = DEFAULT_LIMITS.copy()
-        Settings().limits["gpu"] = (1, 2)
-        self.assertEqual((Settings().limits, DEFAULT_LIMITS), (before, before))
+    def test_changing_one_set_of_limits_or_programs_leaves_the_defaults_alone(self):
+        before = DEFAULT_LIMITS.copy(), DEFAULT_PROGRAMS.copy()
+        changed = Settings()
+        changed.limits["gpu"] = (1, 2)
+        changed.close_programs.clear()
+        self.assertEqual((DEFAULT_LIMITS, DEFAULT_PROGRAMS), before)
+        self.assertEqual((Settings().limits, Settings().close_programs), before)
 
 
 if __name__ == "__main__":

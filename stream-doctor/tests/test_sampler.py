@@ -10,6 +10,7 @@ from stream_doctor.core.drops import DropWatcher
 from stream_doctor.core.limits import DEFAULT_LIMITS, Level
 from stream_doctor.core.reading import Health, Reading, Session
 from stream_doctor.core.sampler import Sampler
+from stream_doctor.core.stream_mode import ON, Status
 from stream_doctor.sources.fake import ALL, CALM, GOOD, OVERLAY, SCENARIOS, FakeReader, discord, scene
 
 
@@ -205,9 +206,13 @@ class Wording(unittest.TestCase):
         self.assertEqual([wording.level_word("game_fps", level) for level in Level], ["", "ok", "low", "too low"])
 
     def test_tooltip_fits_windows_limit(self):
-        longest = after(Always(Reading((discord("Unknown", (5120, 2880), 120, 100.2),), fake=True)))
-        self.assertLess(len(wording.tooltip(longest)), 128)
-        self.assertIn("5120×2880, 120 fps, 100.2 ms", wording.tooltip(longest))
+        steady = after(Always(Reading((discord("H.264", (5120, 2880), 120, 100.2),), fake=True)))
+        longest = replace(steady, drops=dict.fromkeys(("codec", "resolution", "fps"), ""))
+        text = wording.tooltip(longest, Status(ON))
+        self.assertLess(len(text), 128)
+        for part in ("fps dropped, fell back", "5120×2880, 120 fps, 100.2 ms", "Stream mode is on", "FAKE DATA"):
+            self.assertIn(part, text)
+        self.assertNotIn("Stream mode", wording.tooltip(longest, Status()))
 
 
 if __name__ == "__main__":

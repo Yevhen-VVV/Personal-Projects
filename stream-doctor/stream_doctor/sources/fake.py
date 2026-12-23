@@ -1,9 +1,12 @@
-"""Scripted streams, so everything can be tested without going live."""
+"""Scripted streams and a pretend PC, so everything can be tested without going live or changing Windows."""
 
 from dataclasses import replace
 from itertools import count
 
 from stream_doctor.core.reading import Health, Reading, Session
+from stream_doctor.core.stream_mode import HIGH_PERFORMANCE, Program, check_name
+
+BALANCED = "381b4222-f694-41f0-9685-ff5bb260df2e"
 
 
 def discord(codec="AV1", size=(2560, 1440), fps=60, latency_ms=3.2):
@@ -79,3 +82,42 @@ class FakeReader:
 
     def close(self):
         pass
+
+
+class FakePc:
+    """Answers like the modules windows_settings and programs, so that stream mode changes nothing real."""
+
+    def __init__(self):
+        self.plan, self.mode = BALANCED, 0
+        self.running = ["OneDrive.exe", "Spotify.exe", "steam.exe"]
+
+    def power_plan(self):
+        return self.plan
+
+    def power_plans(self):
+        return {BALANCED: "Balanced", HIGH_PERFORMANCE: "High performance"}
+
+    def use_power_plan(self, plan):
+        self.plan = plan
+
+    def game_mode(self):
+        return self.mode
+
+    def store_game_mode(self, value):
+        self.mode = value
+
+    def signing_out(self):
+        return False
+
+    def find(self, name):
+        check_name(name)
+        return next((Program(exe, target=exe) for exe in self.running if exe.lower() == name.lower()), None)
+
+    def with_windows(self):
+        return sorted(self.running, key=str.lower)
+
+    def close(self, program):
+        self.running.remove(program.name)
+
+    def start(self, name, target):
+        self.running.append(target)

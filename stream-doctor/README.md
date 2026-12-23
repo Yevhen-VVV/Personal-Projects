@@ -8,10 +8,12 @@ most likely holds the stream back.
   resolution or fps gets worse.
 - **Health panel:** the same, plus graphics card, video encoder, graphics
   memory, processor, the game's own fps and upload, each green, yellow or red.
+- **Stream mode:** sets Windows up for streaming, closes programs that get in
+  the way, and puts everything back afterwards.
 
-It only reads what the NVIDIA driver and Windows tell any app. It never opens,
-reads or changes Discord. The rules, architecture, milestones and library
-licences are in [PLAN.md](PLAN.md).
+It only reads what the NVIDIA driver and Windows tell any app. It asks before it
+changes anything in Windows. It never opens, reads or changes Discord. The
+rules, architecture, milestones and library licences are in [PLAN.md](PLAN.md).
 
 ## Run it
 
@@ -26,9 +28,10 @@ py -m venv .venv
 
 Drag the mini window to move it. Right-click it, or the tray icon, to open the
 health panel, for options and to quit. A click on the tray icon hides or shows
-the mini window.
+the mini window. Ctrl+C in PowerShell, or closing its window, quits the app too.
 
-Settings and `crash.log` are in `%APPDATA%\StreamDoctor`.
+Settings, `crash.log` and the undo file of stream mode are in
+`%APPDATA%\StreamDoctor`.
 
 ## Limits
 
@@ -75,6 +78,39 @@ this does the same in PowerShell as administrator:
 Remove-LocalGroupMember -SID S-1-5-32-559 -Member $env:USERNAME
 ```
 
+## Stream mode
+
+**Stream mode…** in the health panel or the menu shows what it would change and
+how things are now. Nothing changes until you click **Turn on**:
+
+- **Power plan:** High performance, if your PC has it.
+- **Game Mode:** on.
+- **Programs:** it closes the ones you tick. OneDrive and Steam are listed to
+  begin with. **Add** offers other programs that have a window open.
+
+**Turn off stream mode** puts everything back with one click. Quitting the app
+does the same, and so does signing out of Windows, except that it opens no
+programs then. After a crash or a power cut, it happens at the next start.
+Whatever you changed yourself in the meantime stays as it is.
+
+Good to know:
+
+- Turn it on before you start the game. Untick Steam, or any other launcher, if
+  the game needs it. Steam stays open anyway while one of its games is running.
+- Programs are only asked to close, never forced. One with unsaved work may ask
+  you first, or stay open. The health panel then says so.
+- They come back minimised, without any special start options they had.
+- Discord, parts of Windows and Stream Doctor itself are never closed.
+- If you run Stream Doctor as administrator, it leaves all programs alone.
+  Anything it reopened would run as administrator too.
+
+Without the app, you find Game Mode in Windows' settings under Gaming, and this
+PowerShell command sets the Balanced power plan, which is Windows' default:
+
+```powershell
+powercfg /setactive 381b4222-f694-41f0-9685-ff5bb260df2e
+```
+
 ## The diagnosis
 
 One sentence with the most likely cause and what to do about it. It is a good
@@ -97,7 +133,8 @@ guess, not proof:
 ```
 
 The menu can also switch fake data on and off while the app runs, and lists all
-scenarios. The windows always say FAKE DATA when the numbers aren't real.
+scenarios. The windows always say FAKE DATA when the numbers aren't real. Stream
+mode then works on a pretend PC and changes nothing on yours.
 
 ## What counts as a drop
 
@@ -118,4 +155,5 @@ After 10 seconds without a stream, the next one starts fresh.
 .venv\Scripts\python -m unittest
 ```
 
-They need no NVIDIA card and no Discord, and they change nothing in Windows.
+They need no NVIDIA card and no Discord, and they leave Windows' settings and
+your programs alone. A few small windows open and close by themselves.
